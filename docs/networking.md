@@ -1,5 +1,17 @@
 # 🌐 KryNet Networking Deep Dive
 
+> ### 📝 Updated 2026-11-28 — two-node fleet (Prime + Legion). Read this first.
+> The 3-node design (Agni + Prime + Legion) this document was written for was **consolidated**: Agni (`192.168.0.200`, Tailscale `100.89.216.106`)
+> was retired after its boot SSD failed. Current facts, all measured:
+> - **Ingress:** Caddy on **Prime** (`192.168.0.100`), one site block for `*.krynet.cc, *.lan.kkasbi.in, *.kkasbi.in`; `ha` → Legion `192.168.0.150:8123`.
+> - **DNS:** router primary **Prime** AdGuard (sync origin), secondary **Legion** AdGuard (`192.168.0.150`, synced every 10 min). Rewrites for
+>   `*.home`, `*.krynet.cc`, `*.kkasbi.in`, `*.lan.kkasbi.in` all → **`192.168.0.100`** (LAN clients never get a Tailscale IP).
+> - **Public Cloudflare records:** `*.kkasbi.in` and `*.lan.kkasbi.in` → `192.168.0.100`; `*.krynet.cc` → `100.102.169.42` (Prime's tailnet IP).
+> - **Tailscale:** split DNS for `kkasbi.in`, `lan.kkasbi.in`, `krynet.cc` → `100.102.169.42`; **Prime** advertises `192.168.0.0/24` (subnet route) and is an exit node;
+>   Legion is `100.117.26.106`. No Cloudflare tunnel or public ingress.
+> - **Portainer:** one server on Prime; endpoint 2 = Prime, 12 = Legion.
+> Anything below that mentions Agni, `192.168.0.200` or `100.89.216.106` is **historical**. Plan and evidence: `docs/handoff/` and the the maintainer's private planning notes
+
 **Comprehensive Technical Documentation**
 
 This document provides an in-depth analysis of KryNet's networking architecture, explaining the technical decisions, configurations, and troubleshooting approaches that make the "works everywhere" experience possible.
@@ -497,11 +509,11 @@ Secondary DNS: 192.168.0.100 (Prime)
 7. Caddy proxies to 192.168.0.100:2283 (Immich on Prime)
 ```
 
-**Example: Remote user requests photos.krynet.cc away from home (via Tailscale)**
+**Example: Remote user requests photos.lan.kkasbi.in away from home (via Tailscale)**
 
 ```
 1. Client device (Mac / iPhone / Android) is connected to Tailscale Mesh VPN.
-2. Tailscale MagicDNS intercepts query for photos.krynet.cc.
+2. Tailscale MagicDNS intercepts query for photos.lan.kkasbi.in.
 3. Query routes over WireGuard to Agni Tailscale Nameserver (100.89.216.106).
 4. Agni resolves to 100.89.216.106 (Agni Caddy Ingress).
 5. Request enters Caddy on Agni over encrypted WireGuard tunnel.
@@ -515,16 +527,16 @@ Secondary DNS: 192.168.0.100 (Prime)
 **Check Local LAN DNS Resolution:**
 ```bash
 # Query Agni Primary DNS
-dig @192.168.0.200 photos.krynet.cc +short
+dig @192.168.0.200 photos.lan.kkasbi.in +short
 # Query Prime Secondary DNS
-dig @192.168.0.100 photos.krynet.cc +short
+dig @192.168.0.100 photos.lan.kkasbi.in +short
 # Both return: 192.168.0.200
 ```
 
 **Check Remote Tailscale DNS Resolution:**
 ```bash
 # Query via Tailscale interface
-dig @100.89.216.106 photos.krynet.cc +short
+dig @100.89.216.106 photos.lan.kkasbi.in +short
 # Returns: 100.89.216.106
 ```
 
@@ -582,10 +594,10 @@ To ensure mobile devices (Android / iOS) bypass cellular carrier CGNAT filtering
 
 If public access or clientless sharing is ever required for temporary guest access:
 
-1. Deploy `stacks/agni/cloudflared-stack.yml` in Agni Master Portainer (`https://portainer2.krynet.cc`).
+1. Deploy `stacks/agni/cloudflared-stack.yml` in Agni Master Portainer (`https://portainer2.lan.kkasbi.in`).
 2. Ensure `CF_TOKEN` is present in `/home/agni/apps/docker/stack.env`.
 3. In [Cloudflare Zero Trust](https://one.dash.cloudflare.com/) ➔ **Access** ➔ **Applications**:
-   * Add Access Application for target subdomain (e.g. `share.krynet.cc`).
+   * Add Access Application for target subdomain (e.g. `share.lan.kkasbi.in`).
    * Add Policy requiring One-Time PIN / Google OAuth.
 ```
 Name: KryNet Family Services
@@ -945,6 +957,33 @@ https://media.lan.mydomain2.com  # Tailscale-routed Jellyfin
 
 ### Public vs. Private Domains
 
+### 🔴 CORRECTION 2026-09-14 — the "split-horizon DNS" does not work
+
+The AdGuard rewrites (`*.home`, `*.krynet.cc`, `*.kkasbi.in`, `*.lan.kkasbi.in` → `192.168.0.200`)
+are present, correctly nested under `filtering:`, enabled, and schema 34 — **and none of them are
+applied.** Measured: `foo.home`, which has no public record at all, returns **NXDOMAIN with the `ad`
+flag**, i.e. a DNSSEC-validated *upstream* answer. AdGuard is forwarding, not rewriting. A restart did
+not change it.
+
+**Everything resolves via PUBLIC Cloudflare DNS**, which is why `lan.kkasbi.in` appeared to work:
+
+| Cloudflare record | Value |
+|---|---|
+| `*.lan.kkasbi.in` A | `192.168.0.200` |
+| `*.kkasbi.in` A | `192.168.0.200` *(was Agni's Tailscale IP until 2026-09-14)* |
+| `*.krynet.cc` A | `100.89.216.106` — Agni's **Tailscale** IP |
+
+⚠️ **So a plain LAN device with no Tailscale cannot reach `*.krynet.cc`** — it resolves to a CGNAT
+address. That is not split-horizon; it is a public record that happens to be reachable from the tailnet.
+
+**Why LAN IPs work remotely anyway:** Agni advertises `192.168.0.0/24` as a Tailscale subnet route (and
+offers an exit node), so `192.168.0.200` is reachable from the tailnet. That is what makes a public
+record pointing at a private IP viable here.
+
+🔴 **Do not "fix" the AdGuard rewrites without re-testing this whole table.** They are currently inert,
+so the DNS answers come from Cloudflare alone; making them work would change resolution for every LAN
+client at once.
+
 **Public Domain (`krynet.cc` / `kkasbi.in`):**
 - **Managed by:** Cloudflare
 - **Resolution:** Public DNS (1.1.1.1) resolves to Cloudflare Tunnel
@@ -995,7 +1034,7 @@ For privacy-sensitive applications (Torrents/Usenet), we use **Gluetun** as a ga
 ### Scenario A: Family Member Watching Movie on Vacation
 *Device: iPad on Hotel Wi-Fi*
 
-1.  **Request:** User opens `media.krynet.cc`.
+1.  **Request:** User opens `media.lan.kkasbi.in`.
 2.  **DNS:** Resolves to Cloudflare's Anycast IP.
 3.  **Auth:** Cloudflare checks for valid session cookie. If missing, prompts Google Login.
 4.  **Transport:** Cloudflare routes traffic through the encrypted tunnel to `cloudflared` on Prime.

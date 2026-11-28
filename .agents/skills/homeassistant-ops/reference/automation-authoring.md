@@ -3,7 +3,7 @@
 A recipe book for adding, changing or removing an automation on this fleet — written so an
 agent can do it end to end without re-deriving the workflow or rediscovering the traps.
 
-**Read `docs/SMART-HOME-DEVICE-INVENTORY.md` first** for the power tree, the label contract
+**Read docs/SMART-HOME-DEVICE-INVENTORY.md first** for the power tree, the label contract
 (§4) and the energy model (§6). This file is *how*; that file is *what and why*.
 
 ---
@@ -35,13 +35,13 @@ deleted. If you delete the last automation using a label, delete the label.
 
 **2. `protected` is the safety boundary, enforced by construction.**
 
-`protected` = Fridge Mains, Office Mains, Hall Mains, and the three Rack Strip sockets carrying
-Mac, Legion and Agni. Nothing that switches things off may target it. Because the schedules
+`protected` = Fridge Mains, Office Mains, Hall Mains, and the Rack Strip sockets carrying the Mac and
+Legion (5 members since 2026-11-28; the Agni socket was removed from it when Agni was retired). Nothing that switches things off may target it. Because the schedules
 target `night_off` / `late_night_off`, they *cannot* reach a server — that is a structural
 guarantee, not a convention to remember.
 
 ⚠️ Never write an automation that switches a `protected` entity. Alert instead. Self-healing
-Agni is impossible (HA dies with it), and fighting a human who deliberately cut the fridge is
+the host that runs HA is impossible (HA dies with it), and fighting a human who deliberately cut the fridge is
 worse than telling them.
 
 ---
@@ -58,15 +58,15 @@ cd ~/Work/Repos/personal/home-server
 python3 -c "import yaml,sys; d=yaml.safe_load(open('config/ha/automations.yaml')); print(len(d),'automations')"
 
 # 2. Copy into the container
-scp -q config/ha/automations.yaml agni:/tmp/automations.yaml
-ssh agni 'docker cp /tmp/automations.yaml homeassistant:/config/automations.yaml && rm -f /tmp/automations.yaml'
+scp -q config/ha/automations.yaml legion:/tmp/automations.yaml
+ssh legion 'docker cp /tmp/automations.yaml homeassistant:/config/automations.yaml && rm -f /tmp/automations.yaml'
 
 # 3. 🔴 Validate with HA itself, and CHECK THE EXIT CODE.
 #    A clean run prints only "Testing configuration at /config" — no output is not proof.
-ssh agni 'docker exec homeassistant python3 -m homeassistant --script check_config -c /config; echo "EXIT=$?"'
+ssh legion 'docker exec homeassistant python3 -m homeassistant --script check_config -c /config; echo "EXIT=$?"'
 
 # 4. Reload — no restart needed for automations/scripts/scenes/templates
-ssh agni 'docker exec homeassistant \
+ssh legion 'docker exec homeassistant \
   python3 -c "import urllib.request,os;
 u=urllib.request.Request(\"http://127.0.0.1:8123/api/services/automation/reload\", data=b\"{}\",
   headers={\"Authorization\":\"Bearer \"+os.environ[\"T\"],\"Content-Type\":\"application/json\"});
@@ -78,7 +78,7 @@ Simpler reload via the REST API from the laptop:
 ```bash
 TOK=$(cat ~/.ha/token | tr -d '[:space:]')
 curl -s -X POST -H "Authorization: Bearer $TOK" \
-  http://192.168.0.200:8123/api/services/automation/reload -d '{}'
+  http://192.168.0.150:8123/api/services/automation/reload -d '{}'
 ```
 
 ### When a RESTART is required instead of a reload
@@ -91,7 +91,7 @@ curl -s -X POST -H "Authorization: Bearer $TOK" \
 | `powercalc`, `recorder`, integrations | 🔴 Full restart |
 
 ⚠️ **After a restart, `emulated_hue` binds its port ~70–90 s LATE.** Checking
-`http://192.168.0.200:8080/api/pi/lights` immediately after HA's own API returns 200 gives a
+`http://192.168.0.150:8080/api/pi/lights` immediately after HA's own API returns 200 gives a
 connection error that looks like a failure. Poll until it answers JSON.
 
 ---
@@ -308,7 +308,7 @@ entity references survive an entire rename pass.
 ```bash
 DEST=~/Downloads/ha-storage-$(date -u +%Y%m%dT%H%M%SZ).tgz
 [ -e "$DEST" ] && { echo "REFUSING: exists"; exit 1; }
-ssh agni 'docker exec homeassistant tar czf - -C /config .storage' > "$DEST"
+ssh legion 'docker exec homeassistant tar czf - -C /config .storage' > "$DEST"
 tar tzf "$DEST" | wc -l          # verify by CONTENT, not by exit code
 ```
 

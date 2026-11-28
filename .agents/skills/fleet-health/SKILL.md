@@ -1,7 +1,7 @@
 ---
 name: fleet-health
 description: >-
-  Automated health check for the KryNet 3-node fleet (Agni, Prime, Legion) —
+  Automated health check for the KryNet 2-node fleet (Prime, Legion; Agni was retired 2026-11) —
   containers, network ports, GPU thermals, ZFS pool integrity, DNS and uptime
   monitoring. Use when the user asks "is the fleet healthy", "check the servers",
   "what's down", "why is <service> slow", after any deployment, or as the first step
@@ -12,7 +12,7 @@ description: >-
 
 # 🏥 KryNet Fleet Health Check Skill
 
-This skill provides standard diagnostic procedures for evaluating the overall health of the KryNet 3-node homelab infrastructure.
+This skill provides standard diagnostic procedures for evaluating the overall health of the KryNet 2-node (Prime + Legion) homelab infrastructure.
 
 ## 🔗 Source → this skill
 
@@ -34,7 +34,7 @@ scripts/fleet-validate.sh     # ~10 s, read-only · 0 healthy / 1 findings / 2 s
 ```
 
 Works from the work laptop **and** the personal Mac, with the Mac asleep: SSH only, Prime's containers
-read through Agni's Dozzle. It prints the *reason* for every dead container, not just "down".
+read through Prime's own Dozzle. It prints the *reason* for every dead container, not just "down".
 
 🔴 **The damage from a power cycle is a container that FAILED TO START** (exit 128, `RestartCount=0`),
 which Docker never retries. On 2026-09-27 that was seven containers from two causes — a kernel with
@@ -44,9 +44,8 @@ and how to read Prime without Portainer: **[`reference/post-outage.md`](referenc
 ⚠️ Exit 2 is not a pass. `SKIP` lines were not checked.
 
 ## 🎯 Target Nodes
-* **🔥 Agni (`192.168.0.200`):** Ingress (Caddy), DNS (AdGuard), Authentication, Prometheus Master
-* **🌟 Prime (`192.168.0.100`):** ZFS Storage Pools, Media (*arr/Jellyfin), Immich Core
-* **⚡ Legion (`192.168.0.150`):** GPU Compute (RTX 3060), Ollama, LiteLLM, Immich ML (:3003), Tdarr Node
+* **🌟 Prime (`192.168.0.100`):** the core — Caddy ingress, AdGuard primary, Vaultwarden, Gatus/Prometheus/Grafana/Healthchecks/Gotify, Portainer; plus ZFS pools, media (*arr/Jellyfin), Immich
+* **⚡ Legion (`192.168.0.150`):** Home Assistant + Matter, AdGuard secondary, GPU compute (RTX 3060): Immich ML (:3003), Tdarr node, Frigate, subgen
 
 ---
 
@@ -54,13 +53,12 @@ and how to read Prime without Portainer: **[`reference/post-outage.md`](referenc
 
 ### 1. Check Container Health Across All Nodes
 ```bash
-# Agni and Legion:
-ssh agni   "docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'"
+# Legion:
 ssh legion "docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'"
 ```
 🔴 **`ssh prime docker ps` prints NOTHING** — `truenas_admin` is not in the `docker` group and `sudo`
 there needs an interactive password. It exits cleanly with empty output, so the natural reading is
-"Prime has no containers". It has 36. Use the Portainer Docker API proxy:
+"Prime has no containers". It has ~47. Use the Portainer Docker API proxy:
 
 ```bash
 TOKEN=$(ssh personal-mac 'cat ~/.portainer/prime_token' | tr -d '[:space:]')
@@ -70,11 +68,10 @@ curl -sk -H "X-API-Key: $TOKEN" \
 for c in json.load(sys.stdin): print(c["Names"][0], c["State"], c["Status"])'
 ```
 
-> **Note on Stack Management:** For deploying or editing stacks, always use **Portainer** (`https://portainer.lan.kkasbi.in` or Agni Master) and stack definitions in `stacks/<node>/`.
+> **Note on Stack Management:** For deploying or editing stacks, always use **Portainer** (`https://portainer.lan.kkasbi.in`, which manages both nodes) and stack definitions in `stacks/<node>/`.
 
 ### 1a. Check Disk Hygiene (images and scratch)
 ```bash
-ssh agni   "docker system df"
 ssh legion "docker system df"
 ```
 
@@ -101,7 +98,7 @@ the moment a newer pull steals the tag, so it is the rollback target with its na
 ```bash
 ssh legion@192.168.0.150 "nvidia-smi --query-gpu=utilization.gpu,utilization.memory,memory.used,memory.total,temperature.gpu --format=csv"
 ```
-* **Expected:** Temperature < 75°C, Memory used by Ollama / Immich ML / NVENC.
+* **Expected:** Temperature < 75°C; memory used by Immich ML / Frigate / Tdarr / subgen (Ollama was removed 2026-11). The GPU sits in P8 (~12–18 W) when idle.
 
 🔴 **Legion is a laptop and was thermally pinned for weeks unnoticed** — CPU package 95–100 °C, 9.5 M
 throttle events, GPU held in **P0 at 33 W** by Frigate's three NVDEC decoders. Pausing Frigate's cameras
@@ -110,16 +107,11 @@ throttle events, GPU held in **P0 at 33 W** by Frigate's three NVDEC decoders. P
 see `reference/post-outage.md` §7. ⚠️ `ideapad_acpi`'s `fan_mode` cannot be changed on this model: a
 write of `4` is accepted and silently reads back `0`.
 
-### 3. Check AI Gateway & Local LLM Status
+### 3. Check Immich ML (the remaining AI workload)
+Ollama, LiteLLM and OpenWebUI were removed from Legion in 2026-11 (LiteLLM returns last, cloud-only, on Prime from the stopped `ai-web` stack), so there is no gateway to probe.
 ```bash
-# Check LiteLLM Gateway:
-curl -s http://192.168.0.150:4000/health/liveliness
-
-# Check Immich ML CUDA endpoint:
+# Immich ML CUDA endpoint (expect `pong`):
 curl -s http://192.168.0.150:3003/ping
-
-# Check Ollama tags:
-curl -s http://192.168.0.150:11434/api/tags | jq '.models[].name'
 ```
 
 ### 4. Check Prime ZFS Storage Pools
@@ -159,9 +151,9 @@ Prime app, which is rarely the right trade.
 ⚠️ **`orion/ix-apps/docker` has no snapshots** (`usedbysnapshots 0B`), so image pruning there *does*
 free immediately. The rule above applies to the config and media datasets, not the image store.
 
-### 5. Check Caddy Reverse Proxy Validation on Agni
+### 5. Check Caddy Reverse Proxy Validation on Prime
 ```bash
-docker exec caddy caddy validate --config /etc/caddy/Caddyfile
+scripts/prime-exec.sh caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile   # must end exit=0
 ```
 
 ### 6. Check Immich v3 Server & VectorChord Extension on Prime
@@ -180,33 +172,29 @@ curl -s http://192.168.0.100:2283/api/server/version
 tailscale status
 
 # Remote node check:
-ssh agni "docker exec tailscale-agni tailscale status"
-ssh prime "docker -H tcp://127.0.0.1:2375 logs tailscale-tailscale-1 --tail 10"
+# Prime's tailscale container: read via Portainer (docker on Prime needs sudo)
+T=$(tr -d '[:space:]' < ~/.portainer/prime_token); curl -sk -H "X-API-Key: $T" "https://192.168.0.100:9443/api/endpoints/2/docker/containers/json" | jq -r '.[]|select(.Names[0]|test("tailscale"))|"\(.Names[0]) \(.Status)"'
 ssh legion "docker exec tailscale-legion tailscale status"
 ```
-* **Expected:** `agni-server` (100.89.216.106), `prime-server` (100.102.169.42), `legion-server` (100.117.26.106) all active.
+* **Expected:** `prime-server` (100.102.169.42) and `legion-server` (100.117.26.106) active. `agni-server` (100.89.216.106) should be gone from the admin console once Agni is retired.
 
 ### 8. Check DNS Resolution (AdGuard Primary & Secondary)
 
-⚠️ **Not actually split-horizon.** AdGuard's rewrites are configured but **inert** — resolution comes
-from public Cloudflare DNS, where `*.lan.kkasbi.in` and `*.kkasbi.in` point at `192.168.0.200` and
-`*.krynet.cc` points at Agni's Tailscale IP. The expectation below still holds; the mechanism is not
-what the name implies. See `docs/networking.md`.
+Since the 2026-11 consolidation the router hands out Prime (primary) and Legion (secondary); both AdGuards rewrite `*.home`, `*.krynet.cc`,
+`*.kkasbi.in` and `*.lan.kkasbi.in` to **`192.168.0.100`**. Public Cloudflare answers are the same for the `kkasbi.in` names, and `*.krynet.cc` → `100.102.169.42`.
+See `docs/networking.md`. Parity between the two resolvers is the test:
 ```bash
-# Primary DNS (Agni)
-dig @192.168.0.200 photos.lan.kkasbi.in +short
-
-# Secondary DNS (Prime)
-dig @192.168.0.100 photos.lan.kkasbi.in +short
+for s in 192.168.0.100 192.168.0.150; do for h in ha.lan.kkasbi.in vault.krynet.cc photos.kkasbi.in x.home doubleclick.net; do
+  echo "$s $h $(dig +short +time=3 +tries=1 @$s $h | tr '\n' ' ')"; done; done
 ```
-* **Expected:** Both return `192.168.0.200` (Agni Caddy Ingress).
+* **Expected:** identical answers on both: the four names → `192.168.0.100`, `doubleclick.net` → `0.0.0.0` (blocked). If they differ, check the `adguardhome-sync` log on Legion.
 
 ### 9. Check Portainer API & Stack State
 ```bash
-# Check all stacks across Agni, Prime, and Legion via helper
+# Check all stacks across Prime and Legion via helper
 ./scripts/portainer-helper.sh stacks all
 ```
-* **Expected:** Returns running status for stacks across all 3 nodes.
+* **Expected:** every stack `status 1` (a fresh deploy shows `3` for about a minute); `ai-web` (78) is intentionally stopped until the LiteLLM phase.
 
 ### 10. Check Legion NVIDIA GPU Metrics Exporter
 ```bash
@@ -217,7 +205,7 @@ curl -s http://192.168.0.150:9835/metrics | grep -E "(nvidia_smi_temperature_gpu
 ### 11. Check Gatus Status Page & Probes
 ```bash
 # Query Gatus status endpoint
-curl -s http://192.168.0.200:3001/api/v1/endpoints/statuses | jq '.[] | {name: .name, group: .group, healthy: .results[-1].success}'
+curl -s http://192.168.0.100:3001/api/v1/endpoints/statuses | jq '.[] | {name: .name, group: .group, healthy: .results[-1].success}'
 ```
 * **Expected:** All **41** fleet service probes return `"healthy": true`.
 
@@ -257,16 +245,14 @@ can break and then fix.
 
 🔴 **The alerting credentials are env refs, not literals.** `config/gatus/config.yaml` uses
 `${GOTIFY_TOKEN}` / `${DISCORD_WEBHOOK_URL}`; values live only in the Portainer env for
-`monitoring-stack` (Agni, stack 12). Gatus expands them from its container environment — confirmed by
+`monitoring-stack` (Prime, stack 76). Gatus expands them from its container environment — confirmed by
 `configuredProviders=[discord gotify]` at startup plus a successful send.
 
 ### 12. Check Automated 12-Hour Backups in Healthchecks
 ```bash
-# Verify Healthchecks container status on Agni
-docker logs --tail 20 healthchecks | grep "GET /ping/"
+# Healthchecks runs on Prime; read its DB read-only (below) or its container log through Portainer/Dozzle
 ```
-* **Expected:** recent pings from all THREE nodes — `RClone Agni`, `RClone Krynet` (Prime) and
-  `RClone Legion`.
+* **Expected:** recent pings for `RClone Krynet` (Prime) and `RClone Legion`; `RClone Agni` is `paused` (retired node).
 
 🔴 **This previously claimed Legion reported and it did NOT.** Legion's backup ran correctly for weeks
 while pinging nothing; the dead-man switch was added 2026-09-20. Do not treat "the backup container is
@@ -277,35 +263,31 @@ no Docker healthcheck precisely because the *outcome* is what's watched.
 ping counts in one shot, and the log only shows pings that arrived:
 
 ```bash
-ssh agni 'python3 - <<PY
-import sqlite3, shutil, os
-shutil.copy("/home/agni/apps/docker/healthchecks/config/hc.sqlite","/tmp/hc.db")
-c=sqlite3.connect("file:/tmp/hc.db?mode=ro", uri=True)
+ssh prime 'python3 - <<PY
+import sqlite3
+c=sqlite3.connect("file:/mnt/orion/apps-config/healthchecks/config/hc.sqlite?mode=ro", uri=True)
 for n,t,g,st,np,last in c.execute(
         "SELECT name,timeout,grace,status,n_pings,last_ping FROM api_check ORDER BY name"):
     print("{:<16} period={:g}h grace={:g}m status={:<8} pings={:<5} last={}".format(
         n, t/3600/1e6, g/60/1e6, st, np, str(last)[:19]))
-c.close(); os.remove("/tmp/hc.db")
+c.close()
 PY'
 ```
 
 ⚠️ **Durations are stored in MICROSECONDS** (Django `DurationField`), so dividing by 3600 alone yields
-absurd values like `2.4e+07h`. All three are **period 24 h, grace 1 h**.
+absurd values like `2.4e+07h`. The active checks are **period 24 h, grace 1 h**.
 ⚠️ **`last_start` is CLEARED on success**, so a check showing `last_start` set is mid-run, not broken.
 ⚠️ `--ignore-errors` in the rclone commands means a success ping proves the **run completed**, not that
 every file copied.
 
 ### 13. Check Inter-Node Throughput & EasyMesh Backhaul
 ```bash
-# Test corridor-to-office backhaul throughput (Agni -> Prime via OpenSpeedtest :8992)
-ssh agni 'curl -s --max-time 4 -w "%{speed_download} bytes/sec in %{time_total}s\n" -o /dev/null "http://192.168.0.100:8992/downloading?size=10000000"'
-
 # Test intra-office / backhaul from Legion
 ssh legion 'curl -s --max-time 4 -w "%{speed_download} bytes/sec in %{time_total}s\n" -o /dev/null "http://192.168.0.100:8992/downloading?size=10000000"'
 ```
 * **Expected:** Both return `> 100,000,000 bytes/sec` (100–115 MB/s, ~900–940 Mbps wire-speed Gigabit).
 * 🔴 **Failure Mode:** If speed drops to `~1,100,000 bytes/sec` (~8.8–9.2 Mbps), the physical backhaul between the corridor Archer BE400 and home office Archer AX10 has auto-negotiated down to **10BASE-T (10 Mbps)** or silently dropped to weak wireless mesh.
-* **Hardware Rule:** The corridor backhaul cable MUST be plugged into the **Blue WAN port** on the Archer AX10 (not the Orange LAN ports) to force the dedicated Gigabit PHY handshake. See [`docs/2026-11-NETWORK-SPEED-AND-TOPOLOGY-AUDIT.md`](docs/2026-11-NETWORK-SPEED-AND-TOPOLOGY-AUDIT.md).
+* **Hardware Rule:** The corridor backhaul cable MUST be plugged into the **Blue WAN port** on the Archer AX10 (not the Orange LAN ports) to force the dedicated Gigabit PHY handshake. See [`docs/2026-11-NETWORK-SPEED-AND-TOPOLOGY-AUDIT.md`](../../../docs/2026-11-NETWORK-SPEED-AND-TOPOLOGY-AUDIT.md).
 
 ### 14. Check Gluetun VPN Tunnel & Downloader Pipeline
 ```bash
@@ -348,7 +330,7 @@ A health sweep is only useful if its result is stated plainly. Finish with:
 
 ```bash
 # fastest whole-fleet answer before any of the above
-curl -s http://192.168.0.200:3001/api/v1/endpoints/statuses \
+curl -s http://192.168.0.100:3001/api/v1/endpoints/statuses \
   | jq -r '.[] | select(.results[-1].success == false) | .name'
 ```
 

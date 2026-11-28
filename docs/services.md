@@ -1,5 +1,11 @@
 # 📦 KryNet Service Configuration Guide
 
+> ### 📝 Updated 2026-11-28 — two-node fleet
+> Agni was retired. Services that this guide places on Agni now run on **Prime** (Caddy, AdGuard primary, Vaultwarden, Gotify, Gatus, Healthchecks,
+> Prometheus, Grafana, Dozzle hub, Homepage, Copyparty, Portainer Server, Tailscale subnet router) and **Legion** (Home Assistant + Matter, AdGuard secondary
+> + sync). Ollama, LiteLLM and OpenWebUI were removed (LiteLLM returns last, cloud-only, on Prime). Stack ids: Prime 74–79 (core), Legion 80–88.
+> Sections below that say Agni or `192.168.0.200` are **historical**; `docs/handoff/HANDOFF.md` §6 has the current stack table.
+
 **Comprehensive Service Documentation**
 
 This document provides detailed configuration, deployment, and troubleshooting information for all services running in the KryNet ecosystem.

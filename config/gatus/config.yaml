@@ -29,20 +29,6 @@ endpoints:
   # =================================================
   # 🧠 CORE INFRASTRUCTURE (Critical tier)
   # =================================================
-  - name: "Agni (Network Core)"
-    group: "Core"
-    url: "tcp://192.168.0.200:80"
-    interval: 30s
-    conditions:
-      - "[CONNECTED] == true"
-    alerts:
-      - type: gotify
-        provider-override:
-          priority: 8   # wake-me tier
-      - type: discord
-        failure-threshold: 2
-        minimum-reminder-interval: 30m
-
   - name: "Prime (TrueNAS UI)"
     group: "Core"
     url: "http://192.168.0.100:88"
@@ -58,13 +44,24 @@ endpoints:
         failure-threshold: 2
         minimum-reminder-interval: 30m
 
-  - name: "Caddy (Ingress)"
+  - name: "Caddy (Ingress - HTTP)"
     group: "Core"
-    # 🔴 Caddy runs network_mode: host, so it is NOT reachable as `caddy:443` from
-    # agni_net — probe Agni's host port directly. A raw TCP check deliberately, so this
-    # isolates "the ingress is down" from "one backend is down"; the ~30 https checks
-    # already exercise Caddy indirectly and would all fail together.
-    url: "tcp://192.168.0.200:443"
+    url: "tcp://192.168.0.100:80"
+    interval: 30s
+    conditions:
+      - "[CONNECTED] == true"
+    alerts:
+      - type: gotify
+        provider-override:
+          priority: 8   # wake-me tier
+      - type: discord
+        failure-threshold: 2
+        minimum-reminder-interval: 30m
+
+  - name: "Caddy (Ingress - HTTPS)"
+    group: "Core"
+    # Caddy runs network_mode: host on Prime — probe Prime's host port directly.
+    url: "tcp://192.168.0.100:443"
     interval: 30s
     conditions:
       - "[CONNECTED] == true"
@@ -78,11 +75,7 @@ endpoints:
 
   - name: "Gatus (Self)"
     group: "Core"
-    # ⚠️ A self-check catches Gatus DEGRADED (process up, checks wedged) but CANNOT
-    # catch Gatus dead — nothing runs to notice. Total death needs an external
-    # watcher; the intended one is a Healthchecks dead-man's switch that only gets
-    # pinged while /health returns UP. Not yet wired — see docs.
-    url: "http://192.168.0.200:3001/health"
+    url: "http://192.168.0.100:3001/health"
     interval: 60s
     conditions:
       - "[STATUS] == 200"
@@ -95,7 +88,7 @@ endpoints:
         failure-threshold: 2
         minimum-reminder-interval: 30m
 
-  - name: "Legion (AI & GPU Core)"
+  - name: "Legion (Compute & Smart Home)"
     group: "Core"
     url: "tcp://192.168.0.150:22"
     interval: 30s
@@ -109,11 +102,10 @@ endpoints:
         failure-threshold: 2
         minimum-reminder-interval: 30m
 
-  # Standard tier. CPU averaged >90 °C for 15 min, OR the sensor stopped reporting —
-  # an empty Prometheus answer must not read as "cool". Legion sat at 95-100 °C for weeks unseen.
+  # Standard tier. CPU averaged >90 °C for 15 min, OR the sensor stopped reporting.
   - name: "Legion Thermals (CPU)"
     group: "Core"
-    url: "http://192.168.0.200:9090/api/v1/query?query=avg_over_time%28node_hwmon_temp_celsius%7Binstance%3D~%22192.168.0.150%3A.%2A%22%2Cchip%3D%22platform_coretemp_0%22%2Csensor%3D%22temp1%22%7D%5B15m%5D%29%20%3E%2090%20or%20absent%28node_hwmon_temp_celsius%7Binstance%3D~%22192.168.0.150%3A.%2A%22%2Cchip%3D%22platform_coretemp_0%22%2Csensor%3D%22temp1%22%7D%29"
+    url: "http://192.168.0.100:9090/api/v1/query?query=avg_over_time%28node_hwmon_temp_celsius%7Binstance%3D~%22192.168.0.150%3A.%2A%22%2Cchip%3D%22platform_coretemp_0%22%2Csensor%3D%22temp1%22%7D%5B15m%5D%29%20%3E%2090%20or%20absent%28node_hwmon_temp_celsius%7Binstance%3D~%22192.168.0.150%3A.%2A%22%2Cchip%3D%22platform_coretemp_0%22%2Csensor%3D%22temp1%22%7D%29"
     interval: 5m
     conditions:
       - "[STATUS] == 200"
@@ -127,7 +119,7 @@ endpoints:
   # =================================================
   - name: "Vaultwarden"
     group: "Security"
-    url: "http://192.168.0.200:8222"
+    url: "http://192.168.0.100:8222"
     interval: 2m
     conditions:
       - "[STATUS] == 200"
@@ -144,25 +136,11 @@ endpoints:
   # =================================================
   - name: "Home Assistant"
     group: "Smart Home"
-    url: "http://192.168.0.200:8123"
+    url: "http://192.168.0.150:8123"
     interval: 1m
     conditions:
       - "[STATUS] == 200"
       - "[BODY] == pat(*Home Assistant*)"
-    alerts:
-      - type: gotify
-        provider-override:
-          priority: 8   # wake-me tier
-      - type: discord
-        failure-threshold: 2
-        minimum-reminder-interval: 30m
-
-  - name: "AdGuard Home (Agni)"
-    group: "Smart Home"
-    url: "http://192.168.0.200:7000"
-    interval: 2m
-    conditions:
-      - "[STATUS] == 200"
     alerts:
       - type: gotify
         provider-override:
@@ -185,15 +163,24 @@ endpoints:
         failure-threshold: 2
         minimum-reminder-interval: 30m
 
-  - name: "Frigate NVR"
+  - name: "AdGuard Home (Legion)"
     group: "Smart Home"
-    url: "http://192.168.0.150:5000/api/version"
+    url: "http://192.168.0.150:7000"
     interval: 2m
     conditions:
       - "[STATUS] == 200"
     alerts:
       - type: gotify
+        provider-override:
+          priority: 8   # wake-me tier
       - type: discord
+        failure-threshold: 2
+        minimum-reminder-interval: 30m
+
+  # Paused intentionally until camera cooling / GPU TensorRT detector is enabled:
+  # - name: "Frigate NVR"
+  #   group: "Smart Home"
+  #   url: "http://192.168.0.150:5000/api/version"
 
   # =================================================
   # 🍿 MEDIA & PHOTOS (Standard tier — uses defaults)
@@ -337,35 +324,27 @@ endpoints:
       - type: discord
 
 
-  - name: "LiteLLM Gateway"
-    group: "AI Stack"
-    url: "http://192.168.0.150:4000/health/liveness"
-    interval: 2m
-    conditions:
-      - "[STATUS] == 200"
-    alerts:
-      - type: gotify
-      - type: discord
+  # DISABLED until P12 (consolidation): ai-web stack is stopped on Prime
+  # - name: "LiteLLM Gateway"
+  #   group: "AI Stack"
+  #   url: "http://192.168.0.100:4000/health/liveness"
+  #   interval: 2m
+  #   conditions:
+  #     - "[STATUS] == 200"
+  #   alerts:
+  #     - type: gotify
+  #     - type: discord
 
-  - name: "OpenWebUI"
-    group: "AI Stack"
-    url: "http://192.168.0.150:3999"
-    interval: 2m
-    conditions:
-      - "[STATUS] == 200"
-    alerts:
-      - type: gotify
-      - type: discord
-
-  - name: "Ollama Engine (CUDA)"
-    group: "AI Stack"
-    url: "http://192.168.0.150:11434"
-    interval: 2m
-    conditions:
-      - "[STATUS] == 200"
-    alerts:
-      - type: gotify
-      - type: discord
+  # DISABLED until P12 (consolidation): ai-web stack is stopped on Prime
+  # - name: "OpenWebUI"
+  #   group: "AI Stack"
+  #   url: "http://192.168.0.100:3999"
+  #   interval: 2m
+  #   conditions:
+  #     - "[STATUS] == 200"
+  #   alerts:
+  #     - type: gotify
+  #     - type: discord
 
   - name: "Immich ML Node (CUDA)"
     group: "AI Stack"
@@ -459,7 +438,7 @@ endpoints:
   # =================================================
   - name: "Homepage"
     group: "Dashboards"
-    url: "http://192.168.0.200:3075"
+    url: "http://192.168.0.100:3075"
     interval: 5m
     conditions:
       - "[STATUS] == 200"
@@ -486,7 +465,7 @@ endpoints:
   # =================================================
   # 🛠️ ADMIN & UTILS (Low-priority tier)
   # =================================================
-  - name: "Portainer (Prime)"
+  - name: "Portainer (Unified)"
     group: "Admin"
     url: "https://192.168.0.100:9443"
     client:
@@ -500,23 +479,9 @@ endpoints:
         failure-threshold: 5
         minimum-reminder-interval: 3h
 
-  - name: "Portainer (Agni)"
-    group: "Admin"
-    url: "https://192.168.0.200:9443"
-    client:
-      insecure: true
-    interval: 2m
-    conditions:
-      - "[STATUS] == 200"
-    alerts:
-      - type: gotify
-      - type: discord
-        failure-threshold: 5
-        minimum-reminder-interval: 3h
-
   - name: "Copyparty (File Server)"
     group: "Admin"
-    url: "http://192.168.0.200:3923"
+    url: "http://192.168.0.100:3923"
     interval: 5m
     conditions:
       - "[STATUS] == 200"
@@ -528,26 +493,12 @@ endpoints:
         failure-threshold: 5
         minimum-reminder-interval: 3h
 
-  - name: "Dozzle Master Hub (Agni)"
+  - name: "Dozzle Master Hub (Prime)"
     group: "Admin"
-    url: "http://192.168.0.200:8088"
+    url: "http://192.168.0.100:8088"
     interval: 10m
     conditions:
       - "[STATUS] == 200"
-    alerts:
-      - type: gotify
-        provider-override:
-          priority: 2   # silent tier
-      - type: discord
-        failure-threshold: 5
-        minimum-reminder-interval: 3h
-
-  - name: "Dozzle Agent (Prime)"
-    group: "Admin"
-    url: "tcp://192.168.0.100:7007"
-    interval: 10m
-    conditions:
-      - "[CONNECTED] == true"
     alerts:
       - type: gotify
         provider-override:
@@ -586,7 +537,7 @@ endpoints:
 
   - name: "Prometheus"
     group: "Admin"
-    url: "http://192.168.0.200:9090"
+    url: "http://192.168.0.100:9090"
     interval: 5m
     conditions:
       - "[STATUS] == 200"
@@ -598,7 +549,7 @@ endpoints:
 
   - name: "Gotify"
     group: "Admin"
-    url: "http://192.168.0.200:8089"
+    url: "http://192.168.0.100:8091"
     interval: 5m
     conditions:
       - "[STATUS] == 200"

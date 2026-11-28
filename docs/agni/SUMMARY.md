@@ -244,7 +244,7 @@ docker compose exec caddy caddy list-certificates
 - **[README.md](README.md)** - Comprehensive setup guide with troubleshooting
 - **[MIGRATION.md](MIGRATION.md)** - Step-by-step migration process with rollback procedures
 - **[QUICKREF.md](QUICKREF.md)** - Quick reference for daily operations
-- **[.env.example](.env.example)** - Environment variable template
+- **.env.example** - Environment variable template
 
 ## 🎯 Next Steps
 

@@ -15,12 +15,12 @@ services:
     command:
       - -c
       - |
-        HC_UUID="f7d7f21c-1043-4fed-906e-63d6b4ec6174"
+        HC_UUID="${PRIME_HC_UUID}"
         
         while true; do
           echo "--- Starting Krynet Prime Backup at $(date) ---"
           
-          wget -q --spider --tries=5 --timeout=10 "https://hc.krynet.cc/ping/$$HC_UUID/start"
+          wget -q --spider --tries=5 --timeout=10 "https://hc.lan.kkasbi.in/ping/$$HC_UUID/start"
           
           FAIL=0
 
@@ -169,6 +169,8 @@ services:
             --exclude "immich/uploads/thumbs/**" \
             --exclude "immich/uploads/profile/**" \
             --exclude "immich/uploads/upload/**" \
+            --exclude "prometheus/data/**" \
+            --exclude "caddy/data/caddy/locks/**" \
             --transfers 4 \
             --verbose
 
@@ -177,10 +179,10 @@ services:
           echo "--- Backup Finished. Sleeping for 12h ---"
           
           if [ $$FAIL -eq 0 ]; then
-              wget -q --spider --tries=5 --timeout=10 "https://hc.krynet.cc/ping/$$HC_UUID"
+              wget -q --spider --tries=5 --timeout=10 "https://hc.lan.kkasbi.in/ping/$$HC_UUID"
               echo "Healthcheck: SUCCESS"
           else
-              wget -q --spider --tries=5 --timeout=10 "https://hc.krynet.cc/ping/$$HC_UUID/fail"
+              wget -q --spider --tries=5 --timeout=10 "https://hc.lan.kkasbi.in/ping/$$HC_UUID/fail"
               echo "Healthcheck: FAILED"
           fi
           
@@ -190,6 +192,11 @@ services:
       - /mnt/orion/apps-config/rclone:/config
       - /mnt/orion/apps-config:/data/orion-configs:ro
       - /mnt/andromeda/apps:/data/andromeda-apps:ro
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
 
 networks:
   kry_net:

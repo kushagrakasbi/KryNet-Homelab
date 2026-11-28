@@ -1,10 +1,10 @@
 ---
 name: krynet-fleet
 description: >-
-  Connects to and inspects the personal 3-node home fleet from either machine — the
+  Connects to and inspects the personal 2-node (Prime + Legion) home fleet from either machine — the
   work laptop or the personal Mac — SSH aliases, service URLs, health checks, container
   and log inspection, and the network constraints that differ between the two. Use when the user says "check the fleet",
-  "ssh to prime/agni/legion", "is <service> up", "what's the URL for <service>",
+  "ssh to prime/legion", "is <service> up", "what's the URL for <service>",
   "check the containers", or when any task touches the home servers from this
   machine.
 ---
@@ -33,9 +33,9 @@ before acting. **Fastest health answer:** `scripts/fleet-validate.sh` (SSH only,
 `*.lan.kkasbi.in` equivalent — the proxy serves both domains for every route.
 Full map: [`reference/services.md`](reference/services.md).
 
-**2. SSH by IP only.** `*.lan.kkasbi.in` is a wildcard A record pointing at Agni's
-proxy (HTTP routing by hostname). `prime.lan.kkasbi.in` resolves to `192.168.0.200`
-— **Agni, not Prime**. Use the configured aliases, which already use IPs.
+**2. SSH by IP only.** `*.lan.kkasbi.in` is a wildcard A record pointing at Prime's
+proxy (HTTP routing by hostname). `legion.lan.kkasbi.in` resolves to `192.168.0.100`
+— **Prime, not Legion**. Use the configured aliases, which already use IPs.
 
 **No Tailscale here** → the fleet is reachable only on the home LAN. Check first if
 anything is unreachable:
@@ -56,18 +56,18 @@ permission problem to work around — it is the intended split.
 
 | Capability | This (work) laptop | Personal Mac |
 |---|---|---|
-| `ssh agni` / `prime` / `legion` | ✅ **on the home LAN only** | ✅ |
+| `ssh prime` / `legion` | ✅ **on the home LAN only** | ✅ |
 | `*.lan.kkasbi.in` | ✅ | ✅ |
 | `*.krynet.cc` | ❌ **corp web filtering** | ✅ |
 | Tailscale (off-LAN reach) | ❌ not installed | ✅ |
-| Portainer API token | ❌ not stored here — read over SSH per command | ✅ `~/.portainer/{prime,agni}_token` (mode 600) |
+| Portainer API token | ❌ not stored here — read over SSH per command | ✅ `~/.portainer/prime_token` (mode 600) |
 | `git push` to GitHub | ❌ no credentials, by design | ✅ SSH remote, works non-interactively |
 
 **Portainer, from this laptop.** Read the token into the session; never write it to disk here.
 
 ```bash
 TOKEN=$(ssh personal-mac 'cat ~/.portainer/prime_token' | tr -d '[:space:]')
-API=https://portainer.lan.kkasbi.in          # Prime's Portainer; agni_token + portainer2 for Agni/Legion
+API=https://portainer.lan.kkasbi.in          # Prime's Portainer: endpoint 2 = Prime, 12 = Legion
 curl -sk -H "X-API-Key: $TOKEN" "$API/api/stacks" | python3 -m json.tool | head
 ```
 
@@ -99,9 +99,8 @@ the `personal-transfer` skill.
 
 | Alias | IP | User | Role |
 |---|---|---|---|
-| `agni` | `192.168.0.200` | `agni` | Caddy ingress, AdGuard DNS, Prometheus/Grafana/Gatus, Home Assistant, Vaultwarden, Portainer **server** |
-| `prime` | `192.168.0.100` | `truenas_admin` | TrueNAS SCALE, ZFS (`orion`, `andromeda`), Immich, Jellyfin, *arr stack, Paperless, **nucleus prod** |
-| `legion` | `192.168.0.150` | `legion` | RTX 3060, Ollama, LiteLLM `:4000`, Immich ML, Tdarr node, Portainer **agent** |
+| `prime` | `192.168.0.100` | `truenas_admin` | **Core:** Caddy ingress, AdGuard DNS (primary), Vaultwarden, Prometheus/Grafana/Gatus/Healthchecks/Gotify, Portainer **server**; TrueNAS SCALE, ZFS (`orion`, `andromeda`), Immich, Jellyfin, *arr stack, Paperless, **nucleus prod** |
+| `legion` | `192.168.0.150` | `legion` | **Home Assistant + Matter**, AdGuard secondary, RTX 3060 (Immich ML, Frigate, subgen, Tdarr node), Portainer **agent**. Local AI (Ollama/LiteLLM/OpenWebUI) was removed in 2026-11 |
 
 ---
 
@@ -110,7 +109,7 @@ the `personal-transfer` skill.
 ### Check the fleet is reachable
 
 ```bash
-for h in agni prime legion; do
+for h in prime legion; do
   printf '%-8s ' "$h"
   ssh -o ConnectTimeout=5 -o BatchMode=yes "$h" 'echo ok' 2>&1 | tail -1
 done
@@ -179,14 +178,14 @@ programmatically.
 **Caddy: validate before reload.**
 
 ```bash
-ssh agni "docker exec caddy caddy validate --config /etc/caddy/Caddyfile"
-ssh agni "docker exec caddy caddy reload  --config /etc/caddy/Caddyfile"
+scripts/prime-exec.sh caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile   # must end exit=0
+scripts/prime-exec.sh caddy caddy reload   --config /etc/caddy/Caddyfile --adapter caddyfile
 ```
 
 A bad Caddyfile takes the entire fleet offline at once, dashboards included.
 
 **Before anything destructive** — volumes, migrations, bulk updates — use the
-production warning block in `../../CLAUDE.md` and wait for an explicit yes. Real
+production warning block in `AGENTS.md` (§ Data Protection) and wait for an explicit yes. Real
 data, no staging, often no second copy.
 
 ---
@@ -195,7 +194,7 @@ data, no staging, often no second copy.
 
 | Trap | What actually happens |
 |---|---|
-| `ssh prime.lan.kkasbi.in` | Logs into **Agni**. The domain is a wildcard to the proxy. |
+| `ssh legion.lan.kkasbi.in` | Logs into **Prime**. The domain is a wildcard to the proxy. |
 | Opening a `krynet.cc` URL from this laptop | Blocked by web filtering. Use `.lan.kkasbi.in`. |
 | Assuming reachability off-LAN | No Tailscale here. Check the subnet first. |
 | `docker compose up` on a node | Bypasses Portainer; next redeploy orphans or replaces it |

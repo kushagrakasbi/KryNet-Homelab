@@ -105,11 +105,11 @@ flowchart TD
     CF --> Caddy
     TS --> Agni
 
-    Caddy -->|Proxy photos.krynet.cc| ImmichCore
-    Caddy -->|Proxy ow.krynet.cc| OpenWebUI
-    Caddy -->|Proxy litellm.krynet.cc| LiteLLM
-    Caddy -->|Proxy media.krynet.cc| Jellyfin
-    Caddy -->|Proxy server.krynet.cc| Prime
+    Caddy -->|Proxy photos.lan.kkasbi.in| ImmichCore
+    Caddy -->|Proxy ow.lan.kkasbi.in| OpenWebUI
+    Caddy -->|Proxy litellm.lan.kkasbi.in| LiteLLM
+    Caddy -->|Proxy media.lan.kkasbi.in| Jellyfin
+    Caddy -->|Proxy server.lan.kkasbi.in| Prime
 
     Sync -->|Sync DNS rules| AdGuard2
     ImmichCore -->|ML Inference API HTTP :3003| ImmichML
@@ -620,25 +620,25 @@ Update Caddy reverse proxy on Agni to map AI and compute hostnames to Legion (`1
 # =========================================================
 
 # OpenWebUI Interface
-@ow host ow.krynet.cc ow.lan.kkasbi.in
+@ow host ow.lan.kkasbi.in ow.lan.kkasbi.in
 handle @ow {
     reverse_proxy http://192.168.0.150:3999
 }
 
 # LiteLLM Unified Gateway
-@litellm host litellm.krynet.cc litellm.lan.kkasbi.in
+@litellm host litellm.lan.kkasbi.in litellm.lan.kkasbi.in
 handle @litellm {
     reverse_proxy http://192.168.0.150:4000
 }
 
 # Ollama API
-@ollama host ollama.krynet.cc ollama.lan.kkasbi.in
+@ollama host ollama.lan.kkasbi.in ollama.lan.kkasbi.in
 handle @ollama {
     reverse_proxy http://192.168.0.150:11434
 }
 
 # Dozzle Logs (Legion)
-@dozzle3 host logs3.krynet.cc logs3.lan.kkasbi.in
+@dozzle3 host logs3.lan.kkasbi.in logs3.lan.kkasbi.in
 handle @dozzle3 {
     reverse_proxy http://192.168.0.150:8088
 }
@@ -725,7 +725,7 @@ gantt
    ```
 3. In Prime's `immich.yml`, comment out or stop `immich-machine-learning`.
 4. Restart Immich Server on Prime (`docker restart immich_server`).
-5. Open `https://photos.krynet.cc` -> **Administration** -> **Settings** -> **Machine Learning** to verify external ML connection.
+5. Open `https://photos.lan.kkasbi.in` -> **Administration** -> **Settings** -> **Machine Learning** to verify external ML connection.
 
 ### Phase 5: Tdarr Distributed Transcode Node
 1. On TrueNAS (Prime), create an NFS Share for `/mnt/orion/data` allowing IP `192.168.0.150` (Maproot: apps/apps).
@@ -736,7 +736,7 @@ gantt
    sudo mount -a
    ```
 3. Deploy `stacks/legion/tdarr-node.yml` on Legion.
-4. Verify on `https://tdarr.krynet.cc` that `LegionNode-RTX3060` is connected and active.
+4. Verify on `https://tdarr.lan.kkasbi.in` that `LegionNode-RTX3060` is connected and active.
 
 ### Phase 6: Ingress, Reverse Proxy & Monitoring Updates
 1. Update `config/caddy/Caddyfile` on Agni with Legion routes. Validate and reload Caddy:

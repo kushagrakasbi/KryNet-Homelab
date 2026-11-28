@@ -1,0 +1,48 @@
+/* KryNet Homepage Modern Custom Styling */
+
+/* Smooth card transitions and subtle lift on hover */
+.service-card,
+div[class*="Service_card"],
+div[class*="Card_card"],
+div[class*="group flex flex-col"] {
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.service-card:hover,
+div[class*="Service_card"]:hover,
+div[class*="Card_card"]:hover,
+div[class*="group flex flex-col"]:hover {
+  transform: translateY(-3px) !important;
+  box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Polished status dot glow */
+span[class*="rounded-full"][class*="bg-emerald"],
+span[class*="rounded-full"][class*="bg-green"] {
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.6) !important;
+}
+
+/* Subtle frosted-glass headers */
+div[class*="Header_header"],
+div[class*="header"] {
+  backdrop-filter: blur(8px) !important;
+}
+
+/* Clean rounded scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}

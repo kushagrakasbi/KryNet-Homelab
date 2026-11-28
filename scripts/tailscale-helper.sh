@@ -40,7 +40,7 @@ case "$cmd" in
         fi
         ;;
     ping)
-        target="${2:-agni-server}"
+        target="${2:-prime-server}"
         "$TAILSCALE_CLI" ping "$target"
         ;;
     authkey)

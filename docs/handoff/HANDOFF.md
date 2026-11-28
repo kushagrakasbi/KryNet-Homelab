@@ -1,7 +1,9 @@
 # 🔁 Agent handoff — start here
 
-**Last verified:** 2026-10-07 ~07:00 UTC, from the work laptop. Every figure below was measured then,
-not carried forward.
+**Last verified:** 2026-11-28 ~14:30 IST (just after the Home Assistant cutover), from the personal Mac.
+Every figure below was measured then, not carried forward.
+> 📝 **DRAFT for the consolidation PR (3 → 2 nodes).** Agni's services are all moved; the box is still powered
+> on and idle until the owner's go (P8.1). Migration detail: the maintainer's private planning notes.
 **Updated by:** the agent that last touched the fleet. **If you change anything, update this file
 before you stop.** Rule and checklist: the `session-handoff` skill.
 
@@ -16,7 +18,7 @@ This folder is the single place where the *state of the work* lives:
 | [`TRAPS.md`](TRAPS.md) | Things that produced a **false reading** and cost real time | you hit a new one |
 
 Evergreen contracts live elsewhere and outrank this folder for their subject:
-`AGENTS.md` (fleet rules), `docs/SMART-HOME-DEVICE-INVENTORY.md` (smart-home contract),
+`AGENTS.md` (fleet rules), docs/SMART-HOME-DEVICE-INVENTORY.md (smart-home contract),
 `.agents/skills/*` (how-to).
 
 ---
@@ -40,66 +42,42 @@ Compare its output with section 2. Anything new is either your first task or a c
 
 ---
 
-## 2. State of the fleet (verified 2026-11-01)
+## 2. State of the fleet (verified 2026-11-28, two nodes)
 
 | | State |
 |---|---|
-| Containers | Agni **20/20** · Prime **39/39** (33 report healthy) · Legion **14/14** |
-| Gatus | **45/45** — all probes passing green |
-| ZFS | all pools `ONLINE`, 0 errors; `orion` 74 %, `andromeda` 29 % |
-| GPU (Legion) | driver loaded on kernel `7.0.0-34`; all GPU containers can see RTX 3060 |
-| Backhaul Throughput | Agni ↔ Prime **115.1 MB/s**, Legion ↔ Prime **114.8 MB/s** (wire-speed Gigabit) |
-| VPN & Downloaders | Gluetun Singapore WireGuard active with 25s keepalive; `vpn-watchdog` auto-healing active; qBittorrent & Seerr responding |
-| Audiobook Stack | Audiobookshelf active (`abs.lan.kkasbi.in`), Chaptarr active (`chaptarr.lan.kkasbi.in`), Libation headless loop active |
-| Home Assistant | 5/8 automations on · `protected` 6/6 on · 46/49 integrations loaded · emulated_hue exposes 13 devices |
-| Backups | all three Healthchecks `up`, pinged 2026-11-01 |
-| DNS / ingress / Tailscale | both AdGuards answer · Caddy config valid · 3/3 servers on the tailnet |
-| Homepage | Rebuilt with Jellyfin v2 widget (157 Movies, 17 Series, 2,075 Episodes), Chaptarr, and fresh tiles |
+| Nodes | **Prime** `192.168.0.100` (core, ingress, DNS, vault, monitoring, storage) + **Legion** `192.168.0.150` (Home Assistant, Matter, secondary DNS, GPU). 🔥 Agni `192.168.0.200` is **retired**: idle, powered on until P8.1 |
+| Containers | Prime **47/47** running · Legion **15** running · Gatus **39/39** |
+| ZFS | all pools `ONLINE`, 0 errors; `orion` 76 %, `andromeda` 30 %, `boot-pool` 1 %. Boot SSD (single DRAM-less Crucial BX500) SMART **extended test passed** 2026-11-28. Prime had unclean boots on Nov 21 and 23 and has **no UPS data link** |
+| DNS | router primary `192.168.0.100`, secondary `192.168.0.150` (Legion AdGuard, synced from Prime). Rewrites → `192.168.0.100`. Cloudflare public: `*.kkasbi.in`/`*.lan.kkasbi.in` → `.100`, `*.krynet.cc` → `100.102.169.42`. Tailscale split DNS → `100.102.169.42` |
+| Ingress | Caddy on **Prime** (host network, `/mnt/andromeda/apps/caddy/Caddyfile`); `ha` upstream = `192.168.0.150:8123` |
+| GPU (Legion) | kernel hold + NVIDIA udev rule installed; `immich_machine_learning`, `tdarr-node-legion` (pinned **3.04.00**, same as the server), `subgen`, `frigate`, `nvidia_gpu_exporter` all `see the GPU` |
+| Home Assistant | on **Legion** (stack 88, `2026.10.4`, Matter server pinned by digest, no Matter nodes commissioned) · 542 entities, 138 unavailable · 3/8 automations on · `protected` loads on · 41/49 integrations loaded (the other 8 are physically-off devices) · emulated_hue 13 lights · automatic backups daily, keep 7 |
+| Backups | `backup-prime`, `backup-legion` and the Healthchecks pings work again after the DNS fix; Vaultwarden has an atomic daily snapshot (TrueNAS cron 02:30). `RClone Agni` check is **paused** |
+| Backhaul | Legion ↔ Prime ~114 MB/s (wire-speed Gigabit) |
+| VPN & Downloaders / Audiobooks | unchanged: Gluetun + `vpn-watchdog`, Audiobookshelf, Chaptarr, Libation |
 
 ---
 
 ## 3. 🔴 Open incidents — handle these first
 
-### 3.1 Wifi Socket is off the network (since 2026-10-06 20:34 UTC)
+### 3.1 Agni retirement is not finished
+Agni is idle but powered. Remaining (owner = 👤): P8.1 power off and unplug 👤 · remove `agni-server` from the tailnet 👤 ·
+rename `switch.rack_strip_agni` (its `protected` label was removed 2026-11-28) and switch socket S4 off once Agni is unplugged (owner ok) · delete Agni's staging dirs on Legion,
+the `@pre-v3-20261128` ZFS snapshots and the shredded migration env after the soak. Do **not** reboot Agni first.
 
-`switch.wifi_socket_vaku` and `switch.wifi_socket_usb` are `unavailable`; `192.168.0.17` answers neither
-ping nor TCP 6668 (`tuya_local` error 905). It has dropped off before and a power-cycle fixed it; the
-cause is unconfirmed. **Owner: power-cycle the socket**, then confirm both entities return in HA. Vaku
-powers the desk speakers' charger — its relay state while offline is unknown.
+### 3.2 Wifi Socket is off the network (since 2026-10-06)
+`switch.wifi_socket_vaku` / `switch.wifi_socket_usb` are `unavailable`; `192.168.0.17` answers neither ping nor TCP 6668
+(`tuya_local` error 905). A power-cycle fixed it before. **Owner: power-cycle the socket.**
 
-✅ *The pCloud token incident of 2026-10-05 is resolved* — all three backup checks `up` with pings on
-2026-10-07 and no `Revoked` errors in 48 h of logs (`PROGRESS.md`). Procedure kept in `backup-dr`.
+### 3.3 Legion runs hot — chronic, partly hardware
+CPU 69–84 °C at load ~0.2–0.5 points at airflow. **Owner: physically inspect Legion** (vents, fans, dust).
+`fan_mode` cannot be changed on this model. Frigate cameras are paused (`enabled: false`) and `subgen` is idle until decided.
+The rack strip that powers Legion also powers the Mac and the old Agni socket: if that strip drops, Legion goes with it.
 
-### 3.2 Legion runs hot — chronic, and partly hardware
-
-- **History:** CPU package 95–100 °C every day since at least Sep 11. Two software causes were found
-  and fixed on 2026-10-02: GPU containers had silently lost the GPU and were running on the CPU, and
-  Frigate's decoders held the GPU at full power (cameras now paused).
-- **2026-10-05:** the new Gatus alert fired. Cause: `subgen` (Whisper subtitles) ran a 13.5 h GPU job —
-  the backlog from the days it had no GPU. **`subgen` was stopped at 14:45 UTC**; resume with
-  `ssh legion docker start subgen` once the machine is cooler or the owner says so.
-- **2026-10-07:** CPU 69 °C at load 0.29 with `subgen` still stopped (`fleet-validate` reports it as
-  `exited 137` — that is the deliberate stop, not a crash).
-- **Still unexplained by software:** CPU 69–84 °C at load ~0.2–0.5. That points at airflow — vents,
-  fans, dust, lid. **Owner: physically inspect Legion.** `fan_mode` cannot be changed on this model
-  (a write of 4 is accepted and reads back 0).
-
-### 3.3 Legion `sudo` — two staged files still not installed
-
-Both are already on Legion in `/tmp`; one command installs them (owner — `sudo` needs a password):
-
-```bash
-ssh -t legion 'sudo install -m 644 /tmp/51kernel-hold-for-nvidia /etc/apt/apt.conf.d/ && sudo install -m 644 /tmp/71-nvidia-dev-char.rules /etc/udev/rules.d/ && sudo systemctl daemon-reload && rm /tmp/51kernel-hold-for-nvidia /tmp/71-nvidia-dev-char.rules'
-```
-
-- `51kernel-hold-for-nvidia` — stops `unattended-upgrade` moving the kernel or NVIDIA driver on its own
-  (on 2026-09-25 it moved the kernel without the module; the next boot had no GPU).
-- `71-nvidia-dev-char.rules` — without it, the next reboot **plus** any package upgrade cuts every
-  running GPU container off the GPU again (`Failed to initialize NVML: Unknown Error`).
-- 🔴 **If `/tmp` was cleared by a reboot, the files are gone** — recreate them from
-  `fleet-health/reference/post-outage.md` §1 and §7.
-- After installing: run `fleet-validate.sh` — every GPU container must still say `sees the GPU`. That
-  `daemon-reload` *is* the regression test.
+### 3.4 Prime resilience (from the consolidation review)
+Prime now carries everything: unclean boots on Nov 21 and 23, single boot SSD, non-ECC RAM, no UPS data link.
+Open: memtest pass (owner), TrueNAS config export (owner), UPS USB/NUT (owner), mirror the boot pool (decision), scrubs. Plan P9.
 
 ---
 
@@ -107,30 +85,26 @@ ssh -t legion 'sudo install -m 644 /tmp/51kernel-hold-for-nvidia /etc/apt/apt.co
 
 | # | Decision | Recommendation | Ready to run |
 |---|---|---|---|
-| 1 | **Memory limits** on 45 services in 24 stacks | Yes — plan, sizing rule, order and guards in [`PLAN.md`](PLAN.md#memory-limits-rollout) | Dry run done 2026-10-03; re-run it first (data moves) |
-| 2 | `agni/caddy-stack` drift (live inline `environment:` vs repo `env_file:`) | **Change the repo to match live**; do not redeploy the single ingress for a cosmetic difference | repo-only edit |
-| 3 | `legion/tailscale` drift (repo adds healthcheck + log rotation) | **Apply the repo version** — a few seconds of Tailscale downtime on Legion | Portainer PUT |
-| 4 | Delete 3 leftover GitHub branches (`chore/pr-workflow-connectivity-test`, `feat/media-pipeline-automation`, `fix/homepage-ha-widget-token`) | Yes — content is on `main` except a subgen homepage tile | GitHub API |
-| 5 | Delete `config/ha/dashboards/dashboard-main.yaml` | Yes — no `lovelace:` block registers it; nobody can open it | repo-only |
-| 6 | Resume Frigate detect + record | When Legion's cooling is fixed: delete the three `enabled: false` lines | edit live config + restart |
-| 7 | Resume `subgen` | After §3.2 | `docker start subgen` |
+| 1 | **Memory limits** on services in the stacks | Yes, but re-run the dry run first (data moved) — plan in [`PLAN.md`](PLAN.md#memory-limits-rollout) | dry run needed |
+| 2 | Pin the **Tdarr server** (media-stack, Prime) to `3.04.00`; move node and server together | Yes — a media-stack redeploy pulls images and can break the node again | Portainer PUT |
+| 3 | Delete 3 leftover GitHub branches (`chore/pr-workflow-connectivity-test`, `feat/media-pipeline-automation`, `fix/homepage-ha-widget-token`) | Yes | Git |
+| 4 | Resume Frigate detect + record | When Legion's cooling is fixed: delete the three `enabled: false` lines | edit live config + restart |
+| 5 | Resume `subgen` | On-demand nightly window, or remove (decision D5) | `docker start subgen` |
+| 6 | Buy a 2nd SSD to mirror Prime's boot pool; Agni's future (cold spare or sell) | Yes / owner's call | purchase |
 
-Also owner-only, no decision needed: §3.1 Wifi Socket power-cycle · §3.3 Legion `sudo` · rotate the credentials
-in git history (both Portainer tokens first — root-equivalent on every node) and the Frigate RTSP
-password that leaked into a transcript · camera firmware on `.30`/`.87` · WAN-outage test · nucleus
-September import · re-enter `bill_units`/`bill_amount` monthly.
+Also owner-only, no decision needed: §3.2 Wifi Socket power-cycle · §3.3 Legion airflow · rotate the credentials in git history
+(Portainer tokens first) and the Frigate RTSP password that leaked into a transcript · camera firmware on `.30`/`.87` ·
+WAN-outage test · nucleus September import · re-enter `bill_units`/`bill_amount` monthly · monthly manual Legion kernel/NVIDIA
+update with the module check (`fleet-health` skill) because the kernel hold blocks security kernels.
 
 ---
 
 ## 5. What to do next (agent work, no owner input needed)
 
-In order — rationale for each in [`PLAN.md`](PLAN.md):
-
-1. Re-run `fleet-validate.sh`; reconcile with §2–3.
-2. The **first restore test** — backups are healthy again, but a backup is a hypothesis until it has
-   been restored, and that has never been done here (`backup-dr` skill).
-3. Gatus can't detect its own death — add an external dead-man (see PLAN P1).
-4. Schedule `drift-check.sh` on the personal Mac via `launchd` (see PLAN P1).
+1. Re-run `fleet-validate.sh`; reconcile with §2–3. (Known red until retuned: `RClone Agni` check, `automations on 3/8` expectation, the 8 physically-off integrations.)
+2. The **first restore test**: a backup is a hypothesis until restored (`backup-dr` skill). Vaultwarden snapshots and HA backups now exist.
+3. Gatus cannot detect its own death: add an external dead-man (PLAN P1).
+4. Schedule `drift-check.sh` on the personal Mac via `launchd` (PLAN P1).
 5. Review tracks never started: T2, T4, T5, T7, T8, T9, T11 (PLAN §4).
 
 ---
@@ -144,7 +118,7 @@ In order — rationale for each in [`PLAN.md`](PLAN.md):
 | **Personal Mac** (`personal-mac`, `192.168.0.49`) | `~/Projects/home-server` | Holds the Portainer tokens and pushes to GitHub. **Sleeps** — then SSH times out while ping still answers |
 | Work laptop | `~/Work/Repos/personal/home-server` | Can SSH the fleet on the home LAN; **cannot** push or reach `*.krynet.cc` |
 
-**Mac facts verified 2026-10-07:** SSH to all three nodes ✅ · `python3`, `dig` ✅ · **no `~/.ha/token`**
+**Mac facts:** SSH to both nodes ✅ · `python3`, `dig` ✅ · **no `~/.ha/token`**
 (so `fleet-validate.sh` SKIPs the HA section there until the owner creates one) · **no `.claude/skills`
 links yet** — run `scripts/link-skills.sh` after pulling · git identity is the owner's personal address.
 
@@ -155,9 +129,10 @@ Capability table: `AGENTS.md` → *Where you are working from*. 🔴 **On the pe
 
 | Endpoint | Instance | Stacks |
 |---|---|---|
-| **2** Prime | `https://portainer.lan.kkasbi.in` (`prime_token`) | 9 immich · 39 tailscale · 49 media-stack · 57 dns-stack · 61 freshrss · 62 paperless-ngx · 64 speedtest-stack · 67 rclone-stack · 68 monitoring-sensor · 69 audiobookshelf-stack · 70 jellystat · 72 nucleus · 73 vpn-watchdog |
-| **4** Agni | `https://portainer2.lan.kkasbi.in` (`agni_token`) | 6 adguard-stack · 7 tailscale-stack · 8 openspeedtest · 9 homeassistant · 11 caddy-stack · 12 monitoring-stack · 14 copyparty-stack · 15 rclone-stack · 18 dashboard-stack · 19 vaultwarden-stack |
-| **6** Legion | same as Agni (agent) | 22 ai-stack · 23 immich-ml · 24 tdarr-node · 26 tailscale · 28 monitoring-sensors · 29 rclone-stack · 30 frigate · 31 subgen |
+| **2** Prime | `https://portainer.lan.kkasbi.in` (`prime_token`) | 9 immich · 39 tailscale · 49 media-stack · 57 dns-stack · 61 freshrss · 62 paperless-ngx · 64 speedtest-stack · 67 rclone-stack · 68 monitoring-sensor · 69 audiobookshelf-stack · 70 jellystat · 72 nucleus · 73 vpn-watchdog · 74 vaultwarden-stack · 75 copyparty-stack · 76 monitoring-stack · 77 dashboard-stack · 78 ai-web *(stopped until P12)* · 79 caddy-stack |
+| **12** Legion | same Portainer, agent `192.168.0.150:9001` | 80 adguard-stack · 81 monitoring-sensors · 82 tailscale · 83 rclone-stack · 84 immich-ml · 85 tdarr-node · 86 subgen · 87 frigate · 88 homeassistant |
+
+Agni's Portainer (endpoints 4 and 6) died with Agni; its stack ids 6–31 no longer exist.
 
 🔴 **Stacks are NOT git-backed.** Portainer holds its own copy; merging a PR changes nothing until the
 content is pushed through the API. Diff afterwards with `drift-check.sh`.
@@ -166,26 +141,30 @@ content is pushed through the API. Diff afterwards with `drift-check.sh`.
 
 | What | Where |
 |---|---|
-| Caddyfile | `agni:/home/agni/apps/docker/caddy/Caddyfile` (validate before reload — `caddy-proxy` skill) |
-| Gatus config | `agni:/home/agni/apps/docker/gatus/config/config.yaml` — **hot-reloads**; Gatus image has no shell |
-| HA config | `agni:/home/agni/apps/docker/ha/config/` — `check_config` exits 0 on warnings, grep `WARNING` |
+| Caddyfile | `prime:/mnt/andromeda/apps/caddy/Caddyfile` — write with `scripts/prime-put-file.sh`, validate with `scripts/prime-exec.sh caddy caddy validate …` first (`caddy-proxy` skill) |
+| Gatus config | `prime:/mnt/orion/apps-config/gatus/config/config.yaml` — **hot-reloads**; the Gatus image has no shell |
+| AdGuard (Prime, origin) | `prime:/mnt/orion/apps-config/adguardhome/` · replica `legion:/home/legion/apps/docker/adguard/` (synced every 10 min) |
+| HA config | `legion:/home/legion/apps/docker/ha/config/` — `check_config` exits 0 on warnings, grep `WARNING`; HA native backups in `…/config/backups` |
 | Frigate config | `legion:/home/legion/apps/docker/frigate/config/config.yml` — credentials come from stack env |
-| Healthchecks DB | `healthchecks:/config/hc.sqlite` — open with `?mode=ro` only |
+| Healthchecks DB | `prime:/mnt/orion/apps-config/healthchecks/config/hc.sqlite` — open with `?mode=ro` only |
+| Vaultwarden | `prime:/mnt/orion/apps-config/vaultwarden/` — daily atomic snapshot `db_YYYYMMDD_*.sqlite3` from TrueNAS cron job 1 (02:30, 14-day prune) |
 
-### Backups taken during recent work (keep until the next milestone, then delete)
+### Safety nets from the consolidation (delete when the owner agrees, after the soak)
 
-| Taken | Where | Of what |
-|---|---|---|
-| 2026-10-02 | `agni:/home/agni/ha-storage-backup-20261002T123701-pre-tuya-delete/` | HA registries before the Tuya delete (row-counted: 50 entries / 1077 entities / 60 devices) |
-| 2026-10-02 | `legion:…/frigate/config/config.yml.bak-20261002T070027-pre-thermal` | Frigate config before the camera pause |
-| 2026-10-03 | `legion:…/frigate/config/config.yml.bak-20261003T054353-pre-credmove` + `…/frigate/stack30.bak-20261003T054353.yml` | Frigate config + stack before the credential move — **contain camera credentials, mode 600** |
+| What | Where |
+|---|---|
+| ZFS snapshots `@pre-v3-20261128` (recursive) | `orion/apps-config`, `andromeda/apps` |
+| Agni extract + tarball | `legion:/home/legion/apps/docker/agni-import/` · pCloud `Backups/Krynet-Agni-final-20261128` |
+| Old partial copies | `legion:…/{ha.pcloud-partial-20261128,adguard.old-*,adguard-sync.old-*,agni-prime-staging}` |
+| Rollback image | `legion` `tdarr_node:3.01.00-pre-p5` |
+| Pre-adoption inspect JSON, Cloudflare before-TSVs | `~/.krynet-migration-env/` on the Mac (**contains secrets** — shred in P8) |
 
 ---
 
 ## 7. Rules that are easy to forget mid-task
 
 - **Commit identity: never the work address.** The work laptop's global identity IS a work address, so
-  its clone carries a local override (`25898035+kushagrakasbi@users.noreply.github.com`); the Mac's clone
+  its clone carries a local override (`<id>+kushagrakasbi@users.noreply.github.com`); the Mac's clone
   uses the owner's personal address (13 commits already). Check `git config --local user.email` before
   the first commit on any machine.
 - **One branch per task, cut fresh off `main`. Never stack PRs** — GitHub does not retarget a PR when its

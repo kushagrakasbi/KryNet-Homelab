@@ -12,7 +12,17 @@ services:
       - MACHINE_LEARNING__FACE_RECOGNITION_MODEL=mobile_face
       - MACHINE_LEARNING__FACE_DETECTION_MODEL=yunet
       - MACHINE_LEARNING__CLIP_MODEL=ViT-B-16__laion2b_s34b_b88k
-      - MACHINE_LEARNING_WORKERS=2
+      - MACHINE_LEARNING_WORKERS=1
+      - MACHINE_LEARNING__MODEL_TTL=300
+      - MACHINE_LEARNING_MODEL_REVISION=v2
+    # Explicit device nodes: the deploy.reservations GPU grant alone is dropped from the container's device cgroup by a
+    # `systemctl daemon-reload` (NVML: Unknown Error); explicit devices survive it (frigate always had them). Keep both.
+    devices:
+      - /dev/nvidia0:/dev/nvidia0
+      - /dev/nvidiactl:/dev/nvidiactl
+      - /dev/nvidia-modeset:/dev/nvidia-modeset
+      - /dev/nvidia-uvm:/dev/nvidia-uvm
+      - /dev/nvidia-uvm-tools:/dev/nvidia-uvm-tools
     deploy:
       resources:
         reservations:
@@ -20,6 +30,17 @@ services:
             - driver: nvidia
               count: 1
               capabilities: [gpu]
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c 'import urllib.request; urllib.request.urlopen(\"http://localhost:3003/ping\")' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     networks:
       - legion_net
 

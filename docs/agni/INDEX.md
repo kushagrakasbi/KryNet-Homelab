@@ -1,5 +1,7 @@
 # 📚 KryNet-Agni Documentation Index
 
+> ### 🔴 RETIRED NODE — historical index (see [`README.md`](README.md) in this folder).
+
 Welcome to the KryNet-Agni stack documentation! This directory contains all guides and scripts for deploying and managing the network core services on Agni (192.168.0.200).
 
 ## 📂 Repository Structure
@@ -57,21 +59,21 @@ home-server/
 
 ### 📁 Configuration Files
 
-6. **[docker-compose.yml](../../stacks/agni/docker-compose.yml)** - Stack definition
+6. **docker-compose.yml** - Stack definition
    - All 5 services configured
    - Host networking for Caddy, AdGuard, HA, Tailscale
    - Absolute paths for Portainer compatibility
 
-7. **[Dockerfile](../../stacks/agni/Dockerfile)** - Caddy custom build
+7. **Dockerfile** - Caddy custom build
    - Caddy with Cloudflare DNS plugin
    - Multi-stage build
 
-8. **[Caddyfile](../../stacks/agni/Caddyfile)** - Reverse proxy config
+8. **Caddyfile** - Reverse proxy config
    - Wildcard SSL certificates
    - Routes for local and remote services
    - Cloudflare DNS-01 challenge
 
-9. **[.env.example](../../stacks/agni/.env.example)** - Environment template
+9. **.env.example** - Environment template
    - Required: CLOUDFLARE_API_TOKEN
    - Required: TS_AUTHKEY
 
@@ -105,18 +107,18 @@ home-server/
 
 ### "I want to understand the architecture"
 1. Read [ARCHITECTURE.md](ARCHITECTURE.md) for visual diagrams
-2. Review [Caddyfile](../../stacks/agni/Caddyfile) to see routing logic
-3. Check [docker-compose.yml](../../stacks/agni/docker-compose.yml) for service config
+2. Review Caddyfile to see routing logic
+3. Check docker-compose.yml for service config
 
 ### "I need to modify the configuration"
-1. Edit [docker-compose.yml](../../stacks/agni/docker-compose.yml) for service changes
-2. Edit [Caddyfile](../../stacks/agni/Caddyfile) for routing changes
+1. Edit docker-compose.yml for service changes
+2. Edit Caddyfile for routing changes
 3. Edit `.env` for credentials
 4. Run `docker compose up -d` to apply changes
 
 ### "I want to add a new service"
-1. Add service to [docker-compose.yml](../../stacks/agni/docker-compose.yml)
-2. Add route to [Caddyfile](../../stacks/agni/Caddyfile) if web-accessible
+1. Add service to docker-compose.yml
+2. Add route to Caddyfile if web-accessible
 3. Update [README.md](README.md) documentation
 4. Redeploy: `docker compose up -d`
 
@@ -177,12 +179,12 @@ home-server/
 
 ### Intermediate
 1. Study [ARCHITECTURE.md](ARCHITECTURE.md)
-2. Review [Caddyfile](Caddyfile) routing logic
-3. Understand [docker-compose.yml](docker-compose.yml) configuration
+2. Review Caddyfile routing logic
+3. Understand docker-compose.yml configuration
 
 ### Advanced
-1. Customize [Caddyfile](Caddyfile) for your needs
-2. Modify [docker-compose.yml](docker-compose.yml) for additional services
+1. Customize Caddyfile for your needs
+2. Modify docker-compose.yml for additional services
 3. Create custom monitoring and alerting
 
 ## 🆘 Support Resources

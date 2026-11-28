@@ -1,23 +1,31 @@
 services:
   tdarr-node-legion:
-    image: ghcr.io/haveagitgat/tdarr_node:latest
+    image: ghcr.io/haveagitgat/tdarr_node:3.04.00   # pinned to the Prime server version; move node and server together
     container_name: tdarr-node-legion
     restart: unless-stopped
     environment:
-      - PUID=1000
-      - PGID=1000
+      - PUID=568
+      - PGID=568
       - TZ=Asia/Kolkata
       - nodeID=LegionNode-RTX3060
       - nodeName=LegionNode-RTX3060
       - serverIP=192.168.0.100
-      - serverPort=8266
+      - serverPort=8268
       - NVIDIA_DRIVER_CAPABILITIES=all
       - NVIDIA_VISIBLE_DEVICES=all
     volumes:
       - /home/legion/apps/docker/tdarr/configs:/app/configs
       - /home/legion/apps/docker/tdarr/logs:/app/logs
       - /mnt/prime-media:/data                   # NFS mount from Prime (/mnt/orion/data)
-      - /home/legion/apps/docker/tdarr/temp:/temp # Fast local NVMe cache for active transcodes
+      - /mnt/prime-media/tdarr-temp:/temp       # SHARED with the Tdarr server on Prime: a node-local cache breaks its move-to-library step
+    # Explicit device nodes: the deploy.reservations GPU grant alone is dropped from the container's device cgroup by a
+    # `systemctl daemon-reload` (NVML: Unknown Error); explicit devices survive it (frigate always had them). Keep both.
+    devices:
+      - /dev/nvidia0:/dev/nvidia0
+      - /dev/nvidiactl:/dev/nvidiactl
+      - /dev/nvidia-modeset:/dev/nvidia-modeset
+      - /dev/nvidia-uvm:/dev/nvidia-uvm
+      - /dev/nvidia-uvm-tools:/dev/nvidia-uvm-tools
     deploy:
       resources:
         reservations:
@@ -25,6 +33,17 @@ services:
             - driver: nvidia
               count: 1
               capabilities: [gpu]
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f Tdarr_Node || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     networks:
       - legion_net
 

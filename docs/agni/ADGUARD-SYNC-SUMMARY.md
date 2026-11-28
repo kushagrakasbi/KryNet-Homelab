@@ -130,8 +130,8 @@ docker logs -f adguardhome-sync
 
 ## 📚 Documentation
 
-- **Quick Start:** [ADGUARD-SYNC-QUICKSTART.md](stacks/agni/ADGUARD-SYNC-QUICKSTART.md)
-- **Full Guide:** [ADGUARD-SYNC.md](docs/agni/ADGUARD-SYNC.md)
+- **Quick Start:** ADGUARD-SYNC-QUICKSTART.md
+- **Full Guide:** ADGUARD-SYNC.md
 
 ## 🔐 Security Notes
 

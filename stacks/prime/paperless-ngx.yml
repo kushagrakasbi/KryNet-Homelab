@@ -7,6 +7,17 @@ services:
     restart: unless-stopped
     volumes:
       - ${DOCKER_CONFIG_PATH}/paperless/redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     networks:
       - kry_net
       - traefik_proxy
@@ -44,12 +55,25 @@ services:
       - PAPERLESS_DBPASS=${POSTGRES_PASS}
       - PAPERLESS_CONSUMER_POLLING_INTERVAL=60
       - PAPERLESS_OCR_LANGUAGE=eng
+      - PAPERLESS_SECRET_KEY=${PAPERLESS_SECRET_KEY:-change-me-to-a-long-random-string}
       # 1. Set this to your ONE primary URL
-      - PAPERLESS_URL=https://docs.krynet.cc
+      - PAPERLESS_URL=https://docs.lan.kkasbi.in
       # 2. Set this to a comma-separated list of HOSTNAMES ONLY
-      - PAPERLESS_ALLOWED_HOSTS=192.168.0.100,docs.krynet.cc,docs.lan.kkasbi.in
+      # 🔴 Same as Healthchecks: every routed hostname, or Django returns 400.
+      - PAPERLESS_ALLOWED_HOSTS=192.168.0.100,docs.krynet.cc,docs.lan.kkasbi.in,docs.kkasbi.in
       # 3. This one is for origins (with https://) and is correct
-      - PAPERLESS_CSRF_TRUSTED_ORIGINS=https://docs.krynet.cc,https://docs.lan.kkasbi.in
+      - PAPERLESS_CSRF_TRUSTED_ORIGINS=https://docs.krynet.cc,https://docs.lan.kkasbi.in,https://docs.kkasbi.in
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     restart: unless-stopped
     networks:
       - kry_net

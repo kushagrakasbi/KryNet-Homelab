@@ -4,8 +4,9 @@ Paste the block into a fresh agent session, on either machine. Keep it current: 
 "do next" list in `HANDOFF.md` §5 changes, change step 4 here.
 
 ```
-You are taking over operations of the KryNet home server fleet (3 nodes: Agni 192.168.0.200,
-Prime 192.168.0.100, Legion 192.168.0.150). The repo is `home-server` —
+You are taking over operations of the KryNet home server fleet (2 nodes since the 2026-11 consolidation:
+Prime 192.168.0.100 = core/ingress/DNS/vault/monitoring, Legion 192.168.0.150 = Home Assistant/Matter/secondary DNS/GPU;
+Agni 192.168.0.200 is retired). The repo is `home-server` —
 ~/Projects/home-server on the personal Mac, ~/Work/Repos/personal/home-server on the work laptop.
 
 1. WORK OUT WHERE YOU ARE. Read AGENTS.md "Where you are working from". On the personal Mac
@@ -20,8 +21,8 @@ Prime 192.168.0.100, Legion 192.168.0.150). The repo is `home-server` —
    §2–3. Anything different is either your first task or a correction to HANDOFF.md.
 
 4. DO NEXT (unless the owner says otherwise):
-   a. Open incidents in HANDOFF.md §3 — the pCloud re-auth and Legion sudo are owner steps;
-      prepare them, ask for them, then verify them.
+   a. Open incidents in HANDOFF.md §3 — Agni retirement (P8.1 is the owner's call), Wifi Socket, Legion airflow;
+      prepare the owner steps, ask for them, then verify them.
    b. Agent work in HANDOFF.md §5, in order.
    c. Anything in HANDOFF.md §4 needs the owner's explicit "yes" first.
 

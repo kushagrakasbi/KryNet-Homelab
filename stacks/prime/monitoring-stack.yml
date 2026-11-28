@@ -1,0 +1,168 @@
+services:
+  # --- NOTIFICATIONS ---
+  gotify:
+    image: gotify/server:latest
+    container_name: gotify
+    environment:
+      - TZ=Asia/Kolkata
+      - GOTIFY_DEFAULTUSER_PASS=${GOTIFY_ADMIN_PASS}
+    volumes:
+      - /mnt/orion/apps-config/gotify/data:/app/data
+    ports:
+      # Port 8089 is occupied by Paperless-NGX on Prime; Gotify sits on 8091.
+      - "8091:80"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+    networks:
+      - kry_net
+
+  # --- STATUS PAGE ---
+  gatus:
+    image: twinproduction/gatus:latest
+    container_name: gatus
+    restart: unless-stopped
+    ports:
+      - "3001:8080"
+    environment:
+      - GOTIFY_TOKEN=${GOTIFY_TOKEN}
+      - DISCORD_WEBHOOK_URL=${DISCORD_WEBHOOK_URL}
+    volumes:
+      - /mnt/orion/apps-config/gatus/config:/config
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - kry_net
+
+  # --- BACKUP MONITORING ---
+  healthchecks:
+    image: lscr.io/linuxserver/healthchecks:latest
+    container_name: healthchecks
+    environment:
+      - PUID=568
+      - PGID=568
+      - TZ=Asia/Kolkata
+      - SITE_ROOT=https://hc.lan.kkasbi.in
+      - ALLOWED_HOSTS=192.168.0.100,hc.krynet.cc,hc.lan.kkasbi.in,hc.kkasbi.in
+      - SITE_NAME=Krynet Health
+      - SUPERUSER_EMAIL=admin@example.com
+      - SUPERUSER_PASSWORD=${HC_ADMIN_PASS}
+      - INTEGRATIONS_ALLOW_PRIVATE_IPS=True
+    volumes:
+      - /mnt/orion/apps-config/healthchecks/config:/config
+      - /mnt/orion/apps-config/healthchecks/data:/data
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f -H 'Host: 192.168.0.100' http://localhost:8000/api/v3/status/ || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+    networks:
+      - kry_net
+
+  # --- METRICS DB (TSDB stored on Andromeda 4TB ZFS mirror) ---
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    restart: unless-stopped
+    user: "568:568"
+    ports:
+      - "9090:9090"
+    volumes:
+      - /mnt/andromeda/apps/prometheus/config:/etc/prometheus
+      - /mnt/andromeda/apps/prometheus/data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.retention.time=30d'
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9090/-/healthy"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - kry_net
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+
+  # --- DASHBOARD ---
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    restart: unless-stopped
+    user: "568:568"
+    ports:
+      - "3000:3000"
+    volumes:
+      - /mnt/andromeda/apps/grafana/data:/var/lib/grafana
+      - /mnt/andromeda/apps/grafana/provisioning:/etc/grafana/provisioning:ro
+      - /mnt/andromeda/apps/grafana/dashboards:/etc/grafana/dashboards:ro
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASS}
+      - TZ=Asia/Kolkata
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - kry_net
+
+  # --- LOGS (Unified Fleet Aggregator Hub) ---
+  dozzle:
+    image: amir20/dozzle:latest
+    container_name: dozzle
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    ports:
+      - "8088:8080"
+    environment:
+      - DOZZLE_HOSTNAME=Prime (Core Hub)
+      - DOZZLE_REMOTE_AGENT=192.168.0.150:7007
+      - DOZZLE_NO_ANALYTICS=true
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+    networks:
+      - kry_net
+
+networks:
+  kry_net:
+    external: true

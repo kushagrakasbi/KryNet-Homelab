@@ -1,7 +1,7 @@
 ---
 name: portainer-ops
 description: >-
-  Deploys, redeploys, starts, stops and inspects Portainer stacks across Agni, Prime
+  Deploys, redeploys, starts, stops and inspects Portainer stacks across Prime
   and Legion without the web UI. Use when the user says "deploy <stack>", "redeploy
   <service>", "restart <service>", "what stacks are running", or whenever a compose
   file under stacks/ changes — this is the correct deployment path, not `docker
@@ -10,7 +10,7 @@ description: >-
 
 # 🐳 KryNet Portainer Operations Skill
 
-This skill provides procedures and CLI conventions for managing Docker Stacks across the KryNet 3-node homelab infrastructure programmatically via Portainer REST API.
+This skill provides procedures and CLI conventions for managing Docker Stacks across the KryNet 2-node (Prime + Legion) homelab infrastructure programmatically via Portainer REST API.
 
 ## 🔗 Source → this skill
 
@@ -29,35 +29,32 @@ Reverse check: `grep -l "<changed-file>" .agents/skills/*/SKILL.md`
 
 | Portainer Instance | Ingress URL | Node / Environment | Endpoint ID | Target Scope |
 | :--- | :--- | :--- | :--- | :--- |
-| **🔥 Agni Master** | `https://portainer2.lan.kkasbi.in` | `agni-server` (Local) | `4` | Ingress (Caddy), DNS, Vaultwarden, Monitoring |
-| **🔥 Agni Master** | `https://portainer2.lan.kkasbi.in` | `Legion` (Agent) | `6` | AI Compute, Ollama CUDA, LiteLLM, Immich ML |
-| **🌟 Prime Portainer** | `https://portainer.lan.kkasbi.in` | `krynet-server` (Local) | `2` | TrueNAS Applications, Immich, Media (*Arr) |
+| **🌟 Prime Portainer** (the only one) | `https://portainer.lan.kkasbi.in` | `krynet-server` (Local, Prime) | `2` | Ingress (Caddy), DNS, Vaultwarden, monitoring, TrueNAS apps, Immich, media (*arr) |
+| **🌟 Prime Portainer** | `https://portainer.lan.kkasbi.in` | `legion-node` (Agent `192.168.0.150:9001`) | `12` | Home Assistant, AdGuard secondary, GPU workloads |
+
+Agni's Portainer (endpoints 4 and 6) died with Agni in 2026-11; its stack ids no longer exist. Legion's stacks were re-created on endpoint 12 (ids 80–88).
 
 ---
 
 ## 🛠️ CLI Automation Engine: `scripts/portainer-helper.sh`
 
-The [`scripts/portainer-helper.sh`](../../../scripts/portainer-helper.sh) script automatically resolves tokens from `~/.portainer/agni_token` and `~/.portainer/prime_token`.
+The [`scripts/portainer-helper.sh`](../../../scripts/portainer-helper.sh) script reads the token from `~/.portainer/prime_token` (one Portainer manages both nodes).
 
 ### 1. Inspect Environments & Stacks
 ```bash
-# List all environments on Agni and Prime:
+# List all environments (Prime = 2, Legion = 12):
 ./scripts/portainer-helper.sh environments
 
 # List all running stacks across the fleet:
 ./scripts/portainer-helper.sh stacks all
 
 # List stacks on a specific node:
-./scripts/portainer-helper.sh stacks agni
 ./scripts/portainer-helper.sh stacks prime
 ./scripts/portainer-helper.sh stacks legion
 ```
 
 ### 2. Deploy or Update Stacks from Repository YAML
 ```bash
-# Deploy / Update on Agni:
-./scripts/portainer-helper.sh deploy agni caddy-stack stacks/agni/caddy-stack.yml
-
 # Deploy / Update on Prime:
 ./scripts/portainer-helper.sh deploy prime immich stacks/prime/immich.yml
 
@@ -85,7 +82,6 @@ The [`scripts/portainer-helper.sh`](../../../scripts/portainer-helper.sh) script
 
 ### 5. Inspect Running Containers
 ```bash
-./scripts/portainer-helper.sh containers agni
 ./scripts/portainer-helper.sh containers prime
 ./scripts/portainer-helper.sh containers legion
 ```
@@ -186,7 +182,7 @@ Prefer changing only the tag env var over rewriting the content — fewer ways t
 
 ### The token lives on the personal Mac, which sleeps
 
-`~/.portainer/{prime,agni}_token`, mode 600, on the personal Mac only. It **stops answering
+`~/.portainer/prime_token`, mode 600, on the personal Mac only. It **stops answering
 SSH while still answering ping**, so a sleeping Mac blocks every deploy. Ask for a wake rather
 than accepting a pasted token — a token in a transcript is permanent.
 
@@ -194,7 +190,7 @@ than accepting a pasted token — a token in a transcript is permanent.
 
 1. **Source of Truth:** Compose definitions under `stacks/<node>/<stack-name>.yml` are the source of truth.
 2. **Never Run Direct `docker compose up` on Nodes:** Always deploy via `./scripts/portainer-helper.sh deploy` to preserve UI visibility, environment variable mapping, and Portainer stack tracking.
-3. **Bootstrap Exception:** Only `stacks/legion/portainer-agent.yml` is started via host Compose to initialize communication with the Agni master server.
+3. **Bootstrap Exception:** Only `stacks/legion/portainer-agent.yml` is started via host Compose to initialize communication with the Prime Portainer server.
 
 ---
 
@@ -247,3 +243,16 @@ git rev-parse main^{tree} <tested-commit>^{tree}    # identical hashes = the gat
 
 Full runbook, including the migration-rehearsal and rollback-rehearsal steps:
 `ai-docs-personal/nucleus-hardening-2026-08/08-OPERATIONS.md`.
+
+## 🪤 Things that bit during the 2026-11 consolidation
+
+- **`deploy` on an existing stack sends `pullImage: true` and `prune: true`.** A stack whose image is `:latest` can silently
+  jump a version (the Tdarr node broke when the server on Prime moved to 3.04.00). Pin versions, and for a config-only change PUT
+  `/api/stacks/<id>?endpointId=<ep>` yourself with `PullImage:false` and the stack's existing `Env`.
+- **Creating a stack named like an existing compose project adopts it**: when the compose config is identical the container is left
+  **unchanged** (no restart). That is how the Legion stacks were adopted into endpoint 12 without downtime. Save `docker inspect`
+  first and diff after.
+- **`Status: 3` right after a deploy is transient**; it settles to `1` within about a minute.
+- **`POST /api/stacks/<id>/stop` removes the stack's containers** (data and bind mounts stay); `start` recreates them.
+- **Prime needs the API for everything**: write a file as root with `scripts/prime-put-file.sh`, run a command in a container with
+  `scripts/prime-exec.sh` (it returns the command's exit code).

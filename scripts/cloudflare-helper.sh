@@ -62,7 +62,7 @@ case "$cmd" in
             "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/cfd_tunnel" | jq '.result[] | {id: .id, name: .name, status: .status, created_at: .created_at, connections: [.connections[]?.colo_name]}'
         ;;
     verify-ssl)
-        domain="${2:-photos.krynet.cc}"
+        domain="${2:-photos.lan.kkasbi.in}"
         curl -s -I "https://$domain" | head -n 10
         ;;
     *)

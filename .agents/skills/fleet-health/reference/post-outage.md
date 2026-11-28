@@ -7,7 +7,7 @@ failure below happened that day; none was visible from Gatus as more than "down"
 scripts/fleet-validate.sh     # ~10 s, read-only, exit 0 healthy / 1 findings / 2 unchecked
 ```
 
-Run it from either machine. It needs only `ssh agni|prime|legion` — **not** the Portainer token,
+Run it from either machine. It needs only `ssh prime|legion` — **not** the Portainer token,
 so it works while the personal Mac is asleep. HA checks need `$HA_TOKEN` or `~/.ha/token`
 (present on the work laptop); without one they print `SKIP` and the script exits 2, never 0.
 
@@ -52,12 +52,12 @@ that would have caught this two days early.
 ssh -t legion 'sudo apt-get install -y linux-modules-nvidia-595-server-open-generic && sudo reboot'
 # after it returns:
 ssh legion 'nvidia-smi --query-gpu=name,temperature.gpu --format=csv,noheader'
-ssh legion 'docker start frigate ollama immich_machine_learning subgen tdarr-node-legion nvidia_gpu_exporter_legion'
+ssh legion 'docker start frigate immich_machine_learning subgen tdarr-node-legion nvidia_gpu_exporter_legion'
 ```
 
 Reboot rather than `modprobe`: the point is to prove the next boot works, not just this one.
 
-### 2. A container on Agni fails with `mount src=/mnt/remote/… no such device`
+### 2. A container fails with `mount src=/mnt/remote/… no such device` *(Agni-era; Legion's NFS mount uses `bg`, so it does not recur there)*
 
 **Cause:** boot ORDER. Agni's SMB shares from Prime are `x-systemd.automount`, mounted on first access.
 Agni booted ~8 min before Prime, Docker started copyparty, its bind mount triggered the automount,
@@ -66,18 +66,19 @@ Prime was not serving yet, the mount failed — and per the rule above the conta
 **Fix:** touching the path re-triggers the automount; then start the container. No sudo needed.
 
 ```bash
-ssh agni 'ls /mnt/remote/andromeda-apps >/dev/null && findmnt -n /mnt/remote/andromeda-apps && docker start copyparty'
+# (historical, Agni) ssh agni 'ls /mnt/remote/andromeda-apps >/dev/null && findmnt -n /mnt/remote/andromeda-apps && docker start copyparty'
+# On Legion: `ls /mnt/prime-media >/dev/null && findmnt -n /mnt/prime-media`, then `docker start <container>`
 ```
 
-`fleet-validate.sh` touches every CIFS/NFS mount in `/etc/fstab` on Agni and Legion, which heals the
+`fleet-validate.sh` touches every CIFS/NFS mount in `/etc/fstab` on Legion, which heals the
 mount but **not** the container — re-run it after `docker start`. Legion's NFS mount uses `bg` and
 retried by itself.
 
 ### 3. A Healthchecks check is DOWN but the backup actually succeeded
 
 **Cause:** the backup loop runs once at container start. On Prime that was ~3 min after boot, the
-`rclone` syncs finished, and the ping to `https://hc.krynet.cc` was lost — that name resolves to Agni's
-**Tailscale** IP, which was not routable yet. `wget -q` fails silently and the loop sleeps 12 h, so the
+`rclone` syncs finished, and the ping to `https://hc.krynet.cc` was lost — that name resolves to Prime's
+**Tailscale** IP (`100.102.169.42`, formerly Agni's), which was not routable yet; use the LAN name `hc.lan.kkasbi.in` for pings. `wget -q` fails silently and the loop sleeps 12 h, so the
 check stays red all night over a good backup.
 
 **Check the outcome, not the check** — Prime's logs via Dozzle (below), look for `Healthcheck: SUCCESS`.
@@ -86,12 +87,12 @@ intent — the "cosmetic" rclone ping-URL drift in `drift-check.sh` is this bug.
 
 ### 4. A smart plug or bulb is `unavailable` and its MAC is not on the LAN
 
-After a ping sweep from Agni, a device whose MAC is absent from `ip neigh` did not rejoin Wi-Fi
+After a ping sweep from Legion (or any LAN host), a device whose MAC is absent from `ip neigh` did not rejoin Wi-Fi
 (2026-09-27: the PS5 P116M). HA cannot fix that. **Power-cycle it physically.** Sweep first — a device
 that merely moved IP shows its MAC at a new address:
 
 ```bash
-ssh agni 'for i in $(seq 1 254); do ping -c1 -W1 192.168.0.$i >/dev/null 2>&1 & done; wait; ip neigh | grep -i <mac>'
+ssh legion 'for i in $(seq 1 254); do ping -c1 -W1 192.168.0.$i >/dev/null 2>&1 & done; wait; ip neigh | grep -i <mac>'
 ```
 
 Tuya devices: `scripts/tuya-discover.py` (defaults to 45 s — killing it early prints **nothing**, which
@@ -100,7 +101,7 @@ reads as "no devices"). Not every protocol version broadcasts; cross-check with 
 ### 5. A device is `unavailable` because its UPSTREAM switch is off
 
 Not a fault. TV Backlight sits behind TV Mains in the power tree
-(`docs/SMART-HOME-DEVICE-INVENTORY.md` §1). **Read the tree before chasing a device.** A state change
+(docs/SMART-HOME-DEVICE-INVENTORY.md §1). **Read the tree before chasing a device.** A state change
 with no `context.parent_id` and no `user_id` came from outside HA's automations — the Tapo app, the
 button, or Alexa via `emulated_hue`.
 
@@ -137,18 +138,18 @@ see the GPU. That reload IS the regression test.
 
 ## Reading Prime without a Portainer token
 
-Agni's Dozzle aggregates every node's agent, and its API needs no auth on the LAN side:
+Prime's Dozzle aggregates every node's agent, and its API needs no auth on the LAN side:
 
 ```bash
 # container states for all hosts — the script's Prime section parses this
-ssh agni 'timeout 6 curl -sN http://localhost:8088/api/events/stream' | grep -A1 'event: containers-changed'
+ssh prime 'timeout 6 curl -sN http://localhost:8088/api/events/stream' | grep -A1 'event: containers-changed'
 
 # a container's full log history — host id and container id come from the stream above
-ssh agni 'curl -s "http://localhost:8088/api/hosts/<host-id>/containers/<id>/logs?stdout=1&stderr=1&everything"'
+ssh prime 'curl -s "http://localhost:8088/api/hosts/<host-id>/containers/<id>/logs?stdout=1&stderr=1&everything"'
 ```
 
 ⚠️ Dozzle names hosts only by UUID. Identify Prime as the host whose container IDs match neither
-Agni's nor Legion's (`docker ps -aq` over SSH) — no hard-coded names to rot.
+Legion's (`docker ps -aq` over SSH) — no hard-coded names to rot.
 ⚠️ Without `&everything` the logs endpoint returns **HTTP 200 with an empty body** for a quiet
 container — an empty answer that looks like "no logs".
 
@@ -161,6 +162,6 @@ container — an empty answer that looks like "no logs".
 | `sqlite3.connect("/data/hc.sqlite")` | "no such table" | **Created** a 0-byte file; the DB is `/config/hc.sqlite`. Always `file:…?mode=ro` |
 | `ls -la /data /config` | DB is in `/data` | `ls` **sorts its operands** — the first block was `/config` |
 | `docker logs homeassistant` | no errors | HA logs to `/config/home-assistant.log`, not stdout |
-| `curl localhost:8080` on Agni | Alexa bridge down | `emulated_hue` binds `host_ip: 192.168.0.200` only |
+| `curl localhost:8080` on Legion | Alexa bridge down | `emulated_hue` binds `host_ip: 192.168.0.150` only |
 | `State.FinishedAt` | failing since Sep 26 | last **stop**; the start failure has no timestamp of its own |
 | Legion `date` | clock 5.5 h behind | Legion is **UTC**, the others IST — `timedatectl` says synchronised |

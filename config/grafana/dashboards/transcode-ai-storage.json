@@ -1,0 +1,234 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "id": 100,
+      "title": "⚡ Legion RTX 3060 AI & Transcode Telemetry",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "#EAB839", "value": 75 },
+              { "color": "red", "value": 90 }
+            ]
+          }
+        }
+      },
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 1 },
+      "id": 1,
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom" }
+      },
+      "title": "GPU Core Compute vs Duty Cycle (%)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "nvidia_gpu_duty_cycle",
+          "legendFormat": "GPU Core Utilization"
+        }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "unit": "bytes",
+          "min": 0,
+          "max": 6442450944
+        }
+      },
+      "gridPos": { "h": 7, "w": 8, "x": 8, "y": 1 },
+      "id": 2,
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom" }
+      },
+      "title": "GPU VRAM Allocation (Used vs Total 6GB)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "nvidia_gpu_memory_used_bytes",
+          "legendFormat": "VRAM Used"
+        },
+        {
+          "expr": "nvidia_gpu_memory_total_bytes",
+          "legendFormat": "VRAM Total"
+        }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "unit": "celsius",
+          "min": 20,
+          "max": 95,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "#EAB839", "value": 70 },
+              { "color": "red", "value": 82 }
+            ]
+          }
+        }
+      },
+      "gridPos": { "h": 7, "w": 8, "x": 16, "y": 1 },
+      "id": 3,
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom" }
+      },
+      "title": "GPU Core Thermals (°C)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "nvidia_gpu_temperature_celsius",
+          "legendFormat": "GPU Temperature"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 8 },
+      "id": 200,
+      "title": "🎬 Multi-Node Transcode Pipeline (Prime ⇄ Legion)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "unit": "Bps"
+        }
+      },
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 9 },
+      "id": 4,
+      "title": "Network Bandwidth Flow (Prime ⇄ Legion)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "rate(node_network_receive_bytes_total{instance=~\"192.168.0.150.*\",device!~\"lo|veth.*|docker.*|br-.*|tailscale.*\"}[1m])",
+          "legendFormat": "Legion Ingress (Read from Prime)"
+        },
+        {
+          "expr": "rate(node_network_transmit_bytes_total{instance=~\"192.168.0.150.*\",device!~\"lo|veth.*|docker.*|br-.*|tailscale.*\"}[1m])",
+          "legendFormat": "Legion Egress (Write to Prime)"
+        }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "unit": "Bps"
+        }
+      },
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 9 },
+      "id": 5,
+      "title": "Host Disk Throughput (Read / Write Bytes)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "rate(node_disk_written_bytes_total{instance=~\"192.168.0.150.*\",device=~\"nvme.*|sd.*\"}[1m])",
+          "legendFormat": "Legion NVMe Write Rate"
+        },
+        {
+          "expr": "rate(node_disk_read_bytes_total{instance=~\"192.168.0.150.*\",device=~\"nvme.*|sd.*\"}[1m])",
+          "legendFormat": "Legion NVMe Read Rate"
+        },
+        {
+          "expr": "rate(node_disk_written_bytes_total{instance=~\"192.168.0.100.*\",device=~\"sd.*\"}[1m])",
+          "legendFormat": "Prime ZFS Disk Write Rate"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 16 },
+      "id": 300,
+      "title": "🔮 Predictive Capacity & Storage Growth Forecasting",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "unit": "d",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "#EAB839", "value": 14 },
+              { "color": "green", "value": 30 }
+            ]
+          }
+        }
+      },
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 17 },
+      "id": 6,
+      "title": "Forecasted Days Remaining Until Disk Full (7d Linear Fit)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "predict_linear(node_filesystem_free_bytes{mountpoint!~\"/boot.*|/run.*|/var/lib/docker.*\",fstype!~\"tmpfs|fuse.*\"}[1d], 86400) / 86400",
+          "legendFormat": "{{ instance }} - {{ mountpoint }}"
+        }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "unit": "percent",
+          "min": 0,
+          "max": 100
+        }
+      },
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 17 },
+      "id": 7,
+      "title": "Fleet Mount Point Storage Utilization (%)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "(1 - (node_filesystem_free_bytes{mountpoint!~\"/boot.*|/run.*|/var/lib/docker.*\",fstype!~\"tmpfs|fuse.*\"} / node_filesystem_size_bytes)) * 100",
+          "legendFormat": "{{ instance }} - {{ mountpoint }}"
+        }
+      ]
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 38,
+  "style": "dark",
+  "tags": ["krynet", "ai", "transcode", "gpu", "storage", "telemetry"],
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "title": "KryNet AI, Transcode & Storage Forecasting",
+  "uid": "krynet-ai-transcode-storage"
+}

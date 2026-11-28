@@ -14,6 +14,11 @@ services:
       - /proc:/host/proc:ro
       - /sys:/host/sys:ro
       - /:/rootfs:ro
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     networks:
       - legion_net
 
@@ -22,6 +27,9 @@ services:
     image: gcr.io/cadvisor/cadvisor:latest
     container_name: cadvisor_legion
     restart: unless-stopped
+    command:
+      - '--housekeeping_interval=15s'
+      - '--docker_only=true'
     ports:
       - "8087:8080"
     volumes:
@@ -29,18 +37,32 @@ services:
       - /var/run:/var/run:ro
       - /sys:/sys:ro
       - /var/lib/docker/:/var/lib/docker:ro
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     networks:
       - legion_net
 
-  # --- Dozzle (Real-time Container Log Streaming) ---
-  dozzle:
+  # --- Dozzle Remote Agent (Streams logs to Agni Master Hub) ---
+  dozzle-agent:
     image: amir20/dozzle:latest
-    container_name: dozzle_legion
+    container_name: dozzle-agent
     restart: unless-stopped
+    command: agent
+    environment:
+      - DOZZLE_HOSTNAME=Legion (GPU AI)
+      - DOZZLE_NO_ANALYTICS=true
     ports:
-      - "8088:8080"
+      - "7007:7007"
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     networks:
       - legion_net
 
@@ -53,6 +75,13 @@ services:
       - "9835:9835"
     environment:
       - NVIDIA_VISIBLE_DEVICES=all
+    # Explicit nodes survive systemd daemon-reloads; DeviceRequests alone lost the GPU on 09-30 and 10-16.
+    devices:
+      - /dev/nvidia0:/dev/nvidia0
+      - /dev/nvidiactl:/dev/nvidiactl
+      - /dev/nvidia-modeset:/dev/nvidia-modeset
+      - /dev/nvidia-uvm:/dev/nvidia-uvm
+      - /dev/nvidia-uvm-tools:/dev/nvidia-uvm-tools
     deploy:
       resources:
         reservations:
@@ -60,6 +89,11 @@ services:
             - driver: nvidia
               count: all
               capabilities: [gpu]
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     networks:
       - legion_net
 
