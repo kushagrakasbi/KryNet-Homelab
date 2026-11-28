@@ -7,6 +7,66 @@ the source of truth for handoff.
 
 ---
 
+## 2026-11-28 — Consolidation 3 → 2 nodes: Agni retired from service (Prime core, Legion Home Assistant)
+
+Full step-by-step log with evidence: `the maintainer's private planning notes`. Summary of what changed and how it was verified:
+
+- **Why:** Agni's root SSD went read-only on 2026-11-23 (dying; `containerd` dead). Everything on it was moved.
+- **DNS/ingress (P1):** router primary → Prime; Prime AdGuard rewrites → `192.168.0.100`; Cloudflare `*.kkasbi.in`/`*.lan.kkasbi.in` → `.100`,
+  `*.krynet.cc` → `100.102.169.42`; Tailscale split DNS → `100.102.169.42`. Verified with `dig` on three resolvers and 16 URLs (200/302).
+- **Extraction (P3):** one `sudo tar` of Agni's app data → Legion → pCloud, sha256-matched; HA recorder DB `integrity_check` ok (last state 2026-11-23).
+- **Legion (P4/P5/P7/P6):** kernel hold + NVIDIA udev rule installed; all 9 Legion stacks adopted into Prime's Portainer (endpoint 12; ids 80–88);
+  Ollama/LiteLLM/OpenWebUI removed; AdGuard secondary + sync live with credentials out of git; **Home Assistant + Matter moved to Legion**
+  (542 entities, 0 new unavailable, automations/protected loads identical to the pre-move baseline, drift-check 0).
+- **Prime (P2):** services verified; Prime backup excludes fixed; Vaultwarden daily atomic snapshot via TrueNAS cron.
+- **Found on the way (see `TRAPS.md`):** GPU lost after `daemon-reload`; Tdarr node/server version skew after a restart; AdGuard `stats.db` from a
+  dying disk crash-loops; Tuya devices need a broadcast before the new host can ARP them; a rejected tool call can still execute.
+- **Not yet done:** owner Alexa/phone checks, P8 (power off Agni, repo sweep, PR), P9 hardware assurance, P10–P12.
+
+---
+
+## 2026-11-22 — Agni Maxio MAP1202 APST freeze root cause, permanent kernel GRUB fix & post-reboot fleet validation
+
+- 🔬 **Agni Lockup Root-Cause Diagnosis (Hardware Defect Ruled Out):**
+  - Ruled out physical hardware component failure (0 MCE kernel exceptions, 0 EDAC memory bus parity errors, normal CPU thermals ~54 °C, clean NVMe SMART health).
+  - Pinpointed the root cause: Agni's root NVMe drive is a YC ELECTRONIX 512GB SSD powered by the **MAXIO MAP1202 DRAM-less controller** (`1e4b:1202`, firmware `SN13354`). Under idle Linux workloads, this controller's Autonomous Power State Transitions (APST PS3/PS4) fail to wake on incoming I/O requests, causing all root filesystem I/O to wedge indefinitely in uninterruptible `D` state while network hardware softirqs continue answering ICMP pings. Concurrently, Intel Alder Lake-N (N150) package C-states (`C8/C10`) deadlock when the PCI bus stalls.
+- 🛡️ **Permanent Kernel & Hardware Resilience Fix:**
+  - Configured permanent GRUB drop-in `/etc/default/grub.d/99-fleet-resilience.cfg`:
+    `GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT intel_idle.max_cstate=1 pcie_aspm=off nvme_core.default_ps_max_latency_us=0"`
+  - Updated GRUB (`update-grub`), rebooted Agni, and verified active command line via `/proc/cmdline`.
+  - Disables NVMe APST deep sleep (`nvme_core.default_ps_max_latency_us=0`), disables PCIe link ASPM power reduction (`pcie_aspm=off`), and caps idle states to C1 (`intel_idle.max_cstate=1`).
+- 🐶 **Watchdog Persistence (Ubuntu 24.04 HWE Denylist Override):**
+  - Identified that Ubuntu 24.04 HWE kernel packages deny-list watchdog drivers (`softdog`, `iTCO_wdt`) in `/usr/lib/modprobe.d/blacklist_linux-hwe-7.0_*.conf`, preventing `systemd-modules-load` from auto-inserting them at boot.
+  - Staged `/etc/systemd/system/load-watchdog.service` and initramfs inclusion to load `softdog` before systemd PID 1 begins petting via `RuntimeWatchdogSec=60s`.
+- 🩺 **Full Fleet Verification Post-Reboot:**
+  - Validated via `scripts/fleet-validate.sh`:
+    - **Agni:** 20/20 containers running; Caddy ingress valid, AdGuard primary DNS answering on `.200` and `.100`, Tailscale 3/3 online.
+    - **Prime:** 39/39 containers running (33 healthy, 0 failing); all ZFS pools `ONLINE` (0 errors; `orion` 76%, `andromeda` 30%, `boot-pool` 1%); Gluetun VPN, qBittorrent, and Seerr API responding.
+    - **Legion:** 14/14 containers running; RTX 3060 Laptop GPU recognized across all 6 GPU containers (`immich_machine_learning`, `tdarr-node-legion`, `subgen`, `frigate`, `ollama`, `nvidia_gpu_exporter_legion`) with 0 errors; thermals 45–46 °C.
+    - **Backhaul Throughput:** Agni ↔ Prime **115.0 MB/s**, Legion ↔ Prime **115.1 MB/s** (wire-speed Gigabit).
+    - **Gatus:** 45/45 endpoints passing green.
+    - **Home Assistant:** Reloaded Rack Strip (`01M2BEZX660FK5CXSF8KZNFH0N`); all 6 protected loads verified ON (`switch.rack_strip_mac`, `switch.rack_strip_legion`, `switch.rack_strip_agni`). Alexa bridge exposes 13 devices.
+
+---
+
+## 2026-11-15 — Agni recovery, watchdog resilience hardening & GPU container restoration
+
+- 🩹 **Agni Root-Cause Remediation & Physical Recovery:**
+  - Resolved full homelab network outage caused by Agni userspace execution lockup (kernel TCP stack accepted SYN-ACKs, but userspace daemons returned 0 bytes).
+  - Physical power-cycle performed; all 20 containers returned to healthy state (Caddy reverse proxy, AdGuard primary DNS, Home Assistant, Vaultwarden, Tailscale).
+  - Identified and masked failing user session crash loop `snap.firmware-updater.firmware-notifier.service` that occurred right at the freeze timestamp.
+- 🛡️ **Agni Kernel & Watchdog Self-Healing Hardening:**
+  - Enabled Linux kernel software watchdog (`softdog`) device driver (`/dev/watchdog0`) via `/etc/modules-load.d/watchdog.conf`.
+  - Configured systemd manager watchdog heartbeat (`/etc/systemd/system.conf.d/watchdog.conf`) with `RuntimeWatchdogSec=60s` (pings every 30s) and `RebootWatchdogSec=5min`. Confirmed via `wdctl` that systemd continuously pets the watchdog timer.
+  - Applied kernel panic resilience (`/etc/sysctl.d/99-fleet-resilience.conf`): `kernel.panic = 10` and `kernel.panic_on_oops = 1` to ensure automated reboot on panics. Explicitly maintained `kernel.hung_task_panic = 0` to safeguard against TrueNAS CIFS automount timeouts.
+- ⚡ **Legion GPU Access Restored:**
+  - Diagnosed `Failed to initialize NVML: Unknown Error` across `immich_machine_learning`, `tdarr-node-legion`, and `subgen` following an `unattended-upgrades` systemd reload.
+  - Restarted all three containers; all 6 GPU containers on Legion re-linked to RTX 3060 Laptop GPU.
+- 🩺 **Fleet-Wide Telemetry Green:**
+  - Validated via `scripts/fleet-validate.sh`: Gatus **45/45** probes passing green, all Prometheus targets up, Home Assistant protected loads (6/6) and Alexa bridge (13 devices) operational, wire-speed Gigabit backhaul confirmed (Agni ↔ Prime **115.2 MB/s**, Legion ↔ Prime **115.2 MB/s**).
+
+---
+
 ## 2026-11-01 — Gluetun VPN Singapore hardening, autonomous watchdog healing & dashboard updates
 
 - 🛡️ **VPN Resilience:** Hardened Gluetun WireGuard tunnel on Prime with `WIREGUARD_PERSISTENT_KEEPALIVE_INTERVAL=25s` and pinned `SERVER_CITIES=Singapore` to prevent silent NAT state drops on Indian broadband connections.
@@ -45,7 +105,7 @@ the source of truth for handoff.
   - Caddy Reverse Proxy (`ospt.lan.kkasbi.in`): **572–610 Mbps** (was 7.9 Mbps — 73x speedup)
   - Internet on Agni / Legion: **684–755 Mbps** (was 8.3 Mbps — 90x speedup)
   - Fleet latencies: Wired 1.0–1.4 ms; Wi-Fi 5.8–8.3 ms; DNS 1–6 ms.
-- Fully documented in [`docs/2026-11-NETWORK-SPEED-AND-TOPOLOGY-AUDIT.md`](file:///Users/kkasbi/Projects/home-server/docs/2026-11-NETWORK-SPEED-AND-TOPOLOGY-AUDIT.md).
+- Fully documented in [`docs/2026-11-NETWORK-SPEED-AND-TOPOLOGY-AUDIT.md`](../2026-11-NETWORK-SPEED-AND-TOPOLOGY-AUDIT.md).
 
 ---
 

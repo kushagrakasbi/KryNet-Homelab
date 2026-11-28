@@ -1,5 +1,9 @@
 # KryNet-Agni Stack Configuration
 
+> ### 🔴 RETIRED NODE — historical documents
+> Agni was retired in the 2026-11 two-node consolidation. Everything in this folder describes a node that no longer exists; do not follow its commands.
+> Current docs: [`../handoff/HANDOFF.md`](../handoff/HANDOFF.md) and [`../../AGENTS.md`](../../AGENTS.md). If Agni returns: [`../plans/2026-11-AGNI-RETURN-PLAN.md`](../plans/2026-11-AGNI-RETURN-PLAN.md).
+
 **Node:** KryNet-Agni (192.168.0.200)  
 **Role:** Network Core - Always-On "Brain"  
 **OS:** Ubuntu Server 24.04 LTS

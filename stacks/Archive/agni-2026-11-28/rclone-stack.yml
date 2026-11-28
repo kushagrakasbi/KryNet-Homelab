@@ -12,7 +12,7 @@ services:
     command:
       - -c
       - |
-        HC_UUID="75a5ed4c-9dba-4778-908e-5691784ac588"
+        HC_UUID="<healthchecks-ping-uuid>"
         
         while true; do
           echo "--- Starting Agni Backup at $(date) ---"

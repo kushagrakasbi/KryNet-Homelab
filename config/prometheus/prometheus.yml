@@ -1,18 +1,23 @@
 global:
   scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - "rules/*.yml"
 
 scrape_configs:
-  # 1. Monitor Agni (Self - Network Core)
-  - job_name: 'agni'
-    static_configs:
-      - targets: ['node-exporter:9100', 'cadvisor:8080']
-
-  # 2. Monitor Prime (Remote - Storage Hub)
+  # 1. Monitor Prime (Storage & Core Ingress Hub)
   - job_name: 'prime'
     static_configs:
       - targets: ['192.168.0.100:9100', '192.168.0.100:8087']
 
-  # 3. Monitor Legion (Remote - AI & GPU Compute Hub)
+  # 2. Monitor Legion (GPU Compute & Smart Home Hub)
   - job_name: 'legion'
     static_configs:
-      - targets: ['192.168.0.150:9100', '192.168.0.150:8087', '192.168.0.150:9835']
+      - targets: ['192.168.0.150:9100', '192.168.0.150:8087']
+
+  # 3. Monitor Legion GPU at 60s interval to minimize D3cold wakeups
+  - job_name: 'legion-gpu'
+    scrape_interval: 60s
+    static_configs:
+      - targets: ['192.168.0.150:9835']

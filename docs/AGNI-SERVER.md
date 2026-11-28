@@ -1,5 +1,11 @@
 # 🔥 Agni Server Documentation
 
+> ### 🔴 RETIRED — historical document (2026-11-28)
+> Agni was retired in the 2026-11 two-node consolidation (its boot SSD went read-only on 2026-11-23). Its workloads moved: ingress, DNS, Vaultwarden, monitoring →
+> **Prime**; Home Assistant, Matter, secondary DNS → **Legion**. Final data copy: pCloud `Backups/Krynet-Agni-final-20261128`. This file is kept for history; do not
+> follow its commands. See `docs/handoff/HANDOFF.md` and `AGENTS.md`.
+> **If Agni comes back** (new SSD): [`docs/plans/2026-11-AGNI-RETURN-PLAN.md`](plans/2026-11-AGNI-RETURN-PLAN.md).
+
 **KryNet Network Core | Ubuntu Server | 192.168.0.200**
 
 Agni serves as the **network backbone** of the KryNet Homelab, handling all traffic routing, DNS resolution, VPN connectivity, monitoring, and home automation.
@@ -121,35 +127,35 @@ Agni serves as the **network backbone** of the KryNet Homelab, handling all traf
 **Caddyfile Location:** `/home/agni/apps/docker/caddy/Caddyfile`
 
 **Domains Served:**
-- `*.krynet.cc` - Public access via Cloudflare Tunnel
+- `*.krynet.cc` - Retained alias for mobile apps. 🔴 **No longer publicly reachable** — the Cloudflare tunnel was disabled deliberately; off-LAN access is Tailscale-only
 - `*.lan.kkasbi.in` - Internal LAN access
 
 **Local Services Proxied:**
 
 | Subdomain | Service | Port |
 |-----------|---------|------|
-| `home.krynet.cc` | Homepage Dashboard | 3075 |
-| `status.krynet.cc` | Gatus Status Page | 3001 |
-| `grafana.krynet.cc` | Grafana Dashboards | 3000 |
-| `notify.krynet.cc` | Gotify Notifications | 8089 |
-| `hc.krynet.cc` | Healthchecks | 8000 |
-| `prom.krynet.cc` | Prometheus | 9090 |
-| `ha.krynet.cc` | Home Assistant | 8123 |
-| `adguard2.krynet.cc` | AdGuard Home (Agni) | 7000 |
-| `adsync.krynet.cc` | AdGuard Sync | 8082 |
-| `portainer2.krynet.cc` | Portainer (Agni) | 9443 |
-| `logs2.krynet.cc` | Dozzle Logs | 8088 |
-| `ospt2.krynet.cc` | OpenSpeedTest | 8092 |
-| `file.krynet.cc` | CopyParty | 3923 |
+| `home.lan.kkasbi.in` | Homepage Dashboard | 3075 |
+| `status.lan.kkasbi.in` | Gatus Status Page | 3001 |
+| `grafana.lan.kkasbi.in` | Grafana Dashboards | 3000 |
+| `notify.lan.kkasbi.in` | Gotify Notifications | 8089 |
+| `hc.lan.kkasbi.in` | Healthchecks | 8000 |
+| `prom.lan.kkasbi.in` | Prometheus | 9090 |
+| `ha.lan.kkasbi.in` | Home Assistant | 8123 |
+| `adguard2.lan.kkasbi.in` | AdGuard Home (Agni) | 7000 |
+| `adsync.lan.kkasbi.in` | AdGuard Sync | 8082 |
+| `portainer2.lan.kkasbi.in` | Portainer (Agni) | 9443 |
+| `logs2.lan.kkasbi.in` | Dozzle Logs | 8088 |
+| `ospt2.lan.kkasbi.in` | OpenSpeedTest | 8092 |
+| `file.lan.kkasbi.in` | CopyParty | 3923 |
 
 **Remote Services (Prime) Proxied:**
 
 | Subdomain | Service | Target |
 |-----------|---------|--------|
-| `server.krynet.cc` | TrueNAS UI | 192.168.0.100:88 |
-| `photos.krynet.cc` | Immich | 192.168.0.100:2283 |
-| `media.krynet.cc` | Jellyfin | 192.168.0.100:8096 |
-| `request.krynet.cc` | Jellyseerr | 192.168.0.100:5055 |
+| `server.lan.kkasbi.in` | TrueNAS UI | 192.168.0.100:88 |
+| `photos.lan.kkasbi.in` | Immich | 192.168.0.100:2283 |
+| `media.lan.kkasbi.in` | Jellyfin | 192.168.0.100:8096 |
+| `request.lan.kkasbi.in` | Jellyseerr | 192.168.0.100:5055 |
 | And 15+ more... | | |
 
 ---
@@ -291,7 +297,7 @@ services:
 
 #### Gatus (Status Page)
 **Port:** 3001  
-**Access:** `https://status.krynet.cc`
+**Access:** `https://status.lan.kkasbi.in`
 
 Monitors all services with health checks:
 - HTTP/HTTPS endpoint checks
@@ -301,7 +307,7 @@ Monitors all services with health checks:
 
 #### Grafana (Dashboards)
 **Port:** 3000  
-**Access:** `https://grafana.krynet.cc`
+**Access:** `https://grafana.lan.kkasbi.in`
 **Default Credentials:** admin/admin (change on first login)
 
 Dashboards:
@@ -312,7 +318,7 @@ Dashboards:
 
 #### Gotify (Push Notifications)
 **Port:** 8089  
-**Access:** `https://notify.krynet.cc`
+**Access:** `https://notify.lan.kkasbi.in`
 
 Sends push notifications for:
 - Service down alerts
@@ -322,7 +328,7 @@ Sends push notifications for:
 
 #### Prometheus (Metrics Database)
 **Port:** 9090  
-**Access:** `https://prom.krynet.cc`
+**Access:** `https://prom.lan.kkasbi.in`
 **Retention:** 30 days
 
 Scrape targets:
@@ -333,7 +339,7 @@ Scrape targets:
 
 #### Healthchecks ("Dead Man's Switch")
 **Port:** 8000  
-**Access:** `https://hc.krynet.cc`
+**Access:** `https://hc.lan.kkasbi.in`
 
 Monitors scheduled tasks:
 - Backup jobs ping on completion
@@ -342,19 +348,20 @@ Monitors scheduled tasks:
 
 #### Dozzle (Log Viewer)
 **Port:** 8088  
-**Access:** `https://logs2.krynet.cc`
+**Access:** `https://logs2.lan.kkasbi.in`
 
 Real-time container log streaming for Agni containers.
 
 ---
 
-## 🏠 Home Automation
+## 🏠 Home Automation (Local-First & AI-Ready)
 
-### Home Assistant
+### Home Assistant Core (2026.8+)
 
 **Port:** 8123  
-**Access:** `https://ha.krynet.cc`  
-**Network Mode:** Host (for mDNS device discovery)
+**Access:** `https://ha.lan.kkasbi.in` (Caddy reverse proxy) & `http://192.168.0.200:8123`  
+**Network Mode:** Host (for mDNS / SSDP / UPnP device discovery)  
+**Database:** SQLite with 10-day auto-purge retention
 
 ```yaml
 services:
@@ -362,19 +369,54 @@ services:
     image: ghcr.io/home-assistant/home-assistant:stable
     container_name: homeassistant
     network_mode: host
-    privileged: true
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
     volumes:
-      - ${DOCKER_CONFIG_PATH}/ha/config:/config
+      - /home/agni/apps/docker/ha/config:/config
       - /etc/localtime:/etc/localtime:ro
       - /run/dbus:/run/dbus:ro
+    restart: unless-stopped
 ```
 
-**Integration Points:**
-- Smart lights
-- Thermostats
-- Security cameras
-- Presence detection
-- Automation rules
+### Smart Home Architecture & Connected Ecosystem
+- **🎥 Tapo C200 / C210 Cameras (Sub-Second WebRTC):**
+  - Direct RTSP stream proxying via `go2rtc` (`/config/go2rtc.yaml`) for Bedroom, Kids Room, and Hallway cameras.
+  - Sub-second (<0.5s) live view streaming in Lovelace and video feeds ready for Legion GPU AI offload (RTX 3060 CUDA).
+- **⚡ Tapo P110 Plugs & Energy Intelligence:**
+  - 100% Local KLAP AES control (<20ms response time).
+  - Indian tariff integration (₹7.50 / unit, INR) configured in Energy Dashboard.
+  - Smart automations: Fridge Failure Sentinel (alerts if 0W for >30m) & Smart Charger Auto-Cutoff (<2.5W for 15m).
+  - Virtual load metering via `powercalc` for WiZ lights and Sony Bravia TV standby.
+- **💡 WiZ Tunable Lighting & Circadian Rhythm:**
+  - Direct local UDP (port 38899) control with static router reservations.
+  - Circadian rhythm shifting via `adaptive_lighting` (2700K sunset amber to 6500K noon daylight).
+- **🗣️ Amazon Alexa Voice & Matter Bridge:**
+  - Native TTS broadcast announcements across all Echo speakers (`notify.all_alexa_speakers_announce`).
+- **📱 Family Presence & Archer BE400 Telemetry:**
+  - Instant Wi-Fi client association tracking for family smartphones (`S26U`, `iPhone 17PM`, `OnePlus 12`).
+  - Gateway bandwidth monitoring and auto-arm energy saving when away.
+
+### Fleet Autonomous Agent Tooling
+```bash
+# Query smart home status and API health
+./scripts/ha-helper.sh status
+
+# View live appliance power draw (W) and kWh energy telemetry
+./scripts/ha-helper.sh energy
+
+# Check camera streaming and WebRTC state
+./scripts/ha-helper.sh cameras
+
+# Verify family device presence and router gateway
+./scripts/ha-helper.sh presence
+
+# Validate YAML configuration on Agni
+./scripts/ha-helper.sh validate
+
+# Zero-downtime YAML reload
+./scripts/ha-helper.sh reload
+```
 
 ---
 
@@ -384,7 +426,7 @@ services:
 
 **Schedule:** Every 12 hours  
 **Target:** `pcloud:Backups/Krynet-Agni`  
-**Healthcheck:** Pings `hc.krynet.cc` on success/failure
+**Healthcheck:** Pings `hc.lan.kkasbi.in` on success/failure
 
 **What's Backed Up:**
 - All Docker container configs (`/home/agni/apps/docker/`)
@@ -505,7 +547,7 @@ docker compose -f /home/agni/apps/docker/[stack].yml up -d
 docker exec tailscale-agni tailscale status
 
 # Test DNS resolution
-nslookup photos.krynet.cc 192.168.0.200
+nslookup photos.lan.kkasbi.in 192.168.0.200
 
 # Check Caddy certificates
 docker exec caddy caddy list-certificates
@@ -557,7 +599,7 @@ docker logs backup-agni --tail 20
 docker exec backup-agni rclone ls pcloud:Backups/Krynet-Agni --max-depth 1
 
 # Verify healthcheck received
-# Check hc.krynet.cc for backup job status
+# Check hc.lan.kkasbi.in for backup job status
 ```
 
 ---

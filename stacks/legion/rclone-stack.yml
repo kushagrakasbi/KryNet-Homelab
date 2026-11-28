@@ -11,8 +11,16 @@ services:
     command:
       - -c
       - |
+        # 🔴 Dead-man switch. Legion's backup ran correctly for weeks while pinging
+        # NOTHING, so a silent stop would never have been noticed — Prime and Agni had
+        # this and Legion did not. The UUID comes from the stack environment, so it is
+        # not committed. Prime and Agni do the same (PRIME_HC_UUID / AGNI_HC_UUID), since 2026-10-03.
+        HC_UUID="${LEGION_HC_UUID}"
+
         while true; do
           echo "--- Starting Krynet Legion Backup at $(date) ---"
+
+          wget -q --spider --tries=5 --timeout=10 "https://hc.lan.kkasbi.in/ping/$$HC_UUID/start"
           
           rclone sync /data pcloud:Backups/Krynet-Legion \
             --config /config/rclone.conf \
@@ -35,13 +43,43 @@ services:
             --exclude "tailscale/*.state" \
             --exclude "tailscale/**/*.log*" \
             --exclude "tailscale/*.log*" \
+            --exclude "ha/config/home-assistant_v2.db" \
+            --exclude "ha/config/home-assistant_v2.db-*" \
+            --exclude "ha/config/tts/**" \
+            --exclude "ha/config/deps/**" \
+            --exclude "ha/config/.cache/**" \
+            --exclude "agni-import/**" \
+            --exclude "ha.pcloud-partial-*/**" \
+            --exclude "ollama/**" \
+            --exclude "adguard/work/data/sessions.db*" \
+            --exclude "adguard/work/data/querylog.json*" \
+            --exclude "adguard/work/data/stats.db*" \
+            --exclude "agni-prime-staging/**" \
             --transfers 4 \
             --checkers 8 \
             --verbose
-          
+          RC=$$?
+
           echo "--- Legion Backup Complete. Sleeping for 12h ---"
+
+          # ⚠️ `--ignore-errors` above means rclone can exit 0 with individual files
+          # having failed. So a success ping proves the RUN completed, not that every
+          # file copied — the switch catches a dead backup, not a lossy one.
+          if [ $$RC -eq 0 ]; then
+              wget -q --spider --tries=5 --timeout=10 "https://hc.lan.kkasbi.in/ping/$$HC_UUID"
+              echo "Healthcheck: SUCCESS"
+          else
+              wget -q --spider --tries=5 --timeout=10 "https://hc.lan.kkasbi.in/ping/$$HC_UUID/fail"
+              echo "Healthcheck: FAILED (rc=$$RC)"
+          fi
+
           sleep 43200
         done
     volumes:
       - /home/legion/apps/docker/rclone/config:/config
       - /home/legion/apps/docker:/data:ro
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"

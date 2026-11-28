@@ -23,7 +23,7 @@ pushed from the personal machine.
 
 | Feeds this skill | Sync when |
 |---|---|
-| `../../CLAUDE.md` | the push rule or PAT handling changes |
+| `../../../AGENTS.md` and `../../../CLAUDE.md` | the push rule or PAT handling changes |
 
 ---
 

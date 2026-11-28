@@ -1,9 +1,9 @@
 # 🤖 KryNet AI Agent Operating Guidelines & Fleet Context
 
-**Repository:** `KryNet-Homelab` (Open Source Public Fleet Specification)  
-**Fleet Scope:** 🔥 Agni (`192.168.0.200`), 🌟 Prime (`192.168.0.100`), ⚡ Legion (`192.168.0.150`)  
+**Repository:** `KryNet-Homelab` (Open Source Public Fleet Specification, sanitized mirror of the private `home-server`)  
+**Fleet Scope:** 🌟 Prime (`192.168.0.100`), ⚡ Legion (`192.168.0.150`) — two nodes since the 2026-11 consolidation (🔥 Agni retired; `192.168.0.200` no longer exists)  
 **Target Agents:** OpenCode CLI, Antigravity CLI, Claude Code, Terminal Autonomous Agents  
-**Last Updated:** 2026-10-05
+**Last Updated:** 2026-11-28 (two-node fleet; Agni retired)
 
 ---
 
@@ -35,7 +35,7 @@ disagree, fix the doc before doing anything else.
 
 ## 🎯 Agent Mission & Identity
 
-You are the **KryNet Fleet Engineering Agent**. Your role is to assist the system administrator in managing, provisioning, debugging, monitoring, and maintaining a 3-node distributed home server infrastructure.
+You are the **KryNet Fleet Engineering Agent**. Your role is to assist the system administrator in managing, provisioning, debugging, monitoring, and maintaining a 2-node (Prime + Legion) home server infrastructure.
 
 ---
 
@@ -43,9 +43,8 @@ You are the **KryNet Fleet Engineering Agent**. Your role is to assist the syste
 
 | Node Name | IP Address | OS / Environment | Base Path | Core Workloads |
 | :--- | :--- | :--- | :--- | :--- |
-| **🔥 Agni** | `192.168.0.200` | Ubuntu Server 24.04 LTS | `/home/agni/apps/docker` | Caddy (Reverse Proxy Ingress — external access is Tailscale-only; Cloudflared retired), AdGuard Home (Primary DNS), Vaultwarden, Home Assistant, Prometheus, Grafana, Gatus, Portainer Server |
-| **🌟 Prime** | `192.168.0.100` | TrueNAS SCALE (Dragonfish) | `/mnt/orion/apps-config` | ZFS Storage Pools (`orion` & `andromeda`), Immich Core, Jellyfin, Sonarr, Radarr, Prowlarr, Bazarr, Chaptarr, Gluetun, qBittorrent, SABnzbd, Paperless-ngx, Tdarr Server, Audiobookshelf, Libation Headless, VPN Watchdog |
-| **⚡ Legion** | `192.168.0.150` | Ubuntu Server 26.04 LTS (Headless) | `/home/legion/apps/docker` | Ollama (CUDA RTX 3060 6GB), LiteLLM Gateway (:4000), OpenWebUI (:3999), Immich ML Node (:3003), Tdarr Transcode Node, Portainer Agent |
+| **🌟 Prime** | `192.168.0.100` | TrueNAS SCALE | `/mnt/orion/apps-config`, `/mnt/andromeda/apps` | **Core, ingress, DNS, vault, monitoring:** Caddy (:80/:443, host network, DNS-01 certs; external access is Tailscale-only), AdGuard Home (PRIMARY DNS, sync origin), Vaultwarden, Gotify, Gatus, Healthchecks, Prometheus, Grafana, Dozzle hub, Homepage, Copyparty, Portainer Server (Prime = endpoint 2, Legion = endpoint 12), Tailscale subnet router. Plus ZFS pools `orion` & `andromeda`, Immich, Jellyfin, the *arr stack, Gluetun/qBittorrent/SABnzbd, Paperless-ngx, Tdarr Server, Audiobookshelf, Nucleus, VPN Watchdog |
+| **⚡ Legion** | `192.168.0.150` | Ubuntu Server 26.04 LTS (Headless) | `/home/legion/apps/docker` | **Home Assistant + Matter + emulated_hue**, AdGuard Home SECONDARY DNS + adguardhome-sync, Immich ML (CUDA RTX 3060, :3003), Tdarr Node (pinned to the server version), Frigate, Subgen, Tailscale, backup job, Portainer Agent. Local AI (Ollama, LiteLLM, OpenWebUI) was removed in the consolidation; LiteLLM returns last, cloud-only, on Prime |
 
 ---
 
@@ -56,15 +55,15 @@ You are the **KryNet Fleet Engineering Agent**. Your role is to assist the syste
 
 | Capability | Work laptop (`~/Work/Repos/personal/`) | Personal Mac (`~/Projects/`) |
 | :--- | :--- | :--- |
-| `ssh agni` / `prime` / `legion` | ✅ **home LAN only** — no Tailscale here | ✅ |
+| `ssh prime` / `legion` | ✅ **home LAN only** — no Tailscale here | ✅ |
 | `*.lan.kkasbi.in` | ✅ | ✅ |
 | `*.krynet.cc` | ❌ **corp web filtering blocks it** | ✅ |
 | Reach the fleet off-LAN | ❌ | ✅ Tailscale |
-| Portainer API token | ❌ never stored here — read over SSH per command | ✅ `~/.portainer/{prime,agni}_token`, mode 600 |
+| Portainer API token | ❌ never stored here — read over SSH per command | ✅ `~/.portainer/prime_token`, mode 600 (one Portainer now manages both nodes) |
 | `git push` to GitHub | ❌ no credentials, by design | ✅ SSH remote, **works non-interactively** |
 | `sudo` on Prime | ❌ needs an interactive password — unscriptable from anywhere | ❌ same |
 | `sudo` on Legion | ❌ needs a password | ❌ same — **stage files in `/tmp`, owner installs** |
-| HA long-lived token | ✅ `~/.ha/token` (mode 600) | ❌ **absent** (checked 2026-10-07) — owner creates one (HA → Profile → Security) and saves it to `~/.ha/token`, mode 600 |
+| HA long-lived token | ✅ `~/.ha/token` (mode 600) | ✅ `~/.ha/token` (mode 600). If it is ever absent, the owner creates one (HA → Profile → Security) |
 | `scripts/fleet-validate.sh` | ✅ SSH only, no token needed | ✅ |
 | `scripts/drift-check.sh` | ✅ while the Mac is awake (reads tokens over SSH) | ✅ reads `~/.portainer/` locally |
 | Claude sees the repo skills | after `scripts/link-skills.sh` | after `scripts/link-skills.sh` — **re-run after any merge that adds a skill** |
@@ -77,7 +76,7 @@ You are the **KryNet Fleet Engineering Agent**. Your role is to assist the syste
 2. **Use `*.lan.kkasbi.in` in every command written from the work laptop.** A `krynet.cc` URL in a
    script silently fails only there, which is the worst place for it to fail.
 3. **`ssh <name>.lan.kkasbi.in` logs into the WRONG NODE.** That domain is a wildcard A record at
-   Agni's proxy — `prime.lan.kkasbi.in` is `192.168.0.200`, which is Agni. HTTP routes by hostname;
+   Prime's proxy — `legion.lan.kkasbi.in` is `192.168.0.100`, which is Prime. HTTP routes by hostname;
    SSH does not. Use the configured aliases, which already use IPs.
 
 ### Working with the fleet from the work laptop
@@ -88,7 +87,7 @@ ipconfig getifaddr en0                       # expect 192.168.0.x
 
 # 1. Portainer: read the token into the session. NEVER write it to disk here.
 TOKEN=$(ssh personal-mac 'cat ~/.portainer/prime_token' | tr -d '[:space:]')
-API=https://portainer.lan.kkasbi.in         # Prime. Agni/Legion: agni_token + portainer2.lan.kkasbi.in
+API=https://portainer.lan.kkasbi.in         # Prime's Portainer. Endpoint 2 = Prime, 12 = Legion
 
 # 2. Run a command inside a container without sudo (two calls: create exec, then start it)
 EXEC=$(curl -sk -X POST -H "X-API-Key: $TOKEN" -H 'Content-Type: application/json' \
@@ -115,7 +114,7 @@ git push personal-mac:Projects/home-server "${SPEC}:${SPEC}"
 ssh personal-mac "cd ~/Projects/home-server && git push -u origin ${B}"
 ```
 
-Then open the PR with the GitHub API — `gh` is **not** installed on the Mac:
+Then open the PR. On the personal Mac `gh` is installed and authenticated (`gh pr create --body-file`); from the work laptop use the GitHub API:
 
 ```bash
 python3 -c "import json;json.dump({'title':T,'head':B,'base':'main','body':open('/tmp/pr.md').read()},open('/tmp/pr.json','w'))"
@@ -136,7 +135,7 @@ Everything above about moving code applies to the **work laptop only**. On the M
 - **Tokens are local:** `TOKEN=$(tr -d '[:space:]' < ~/.portainer/prime_token)` — still never echo it,
   never write it anywhere else.
 - **First session on the Mac, once:** `git config --local user.email` (never a work address — the Mac uses the owner's personal one) ·
-  `scripts/link-skills.sh` · `ssh agni true && ssh prime true && ssh legion true` · confirm `~/.ha/token`.
+  `scripts/link-skills.sh` · `ssh prime true && ssh legion true` · confirm `~/.ha/token`.
   Off the home LAN the fleet is reached over Tailscale — `192.168.0.x` URLs need a subnet route.
 
 ---
@@ -201,19 +200,21 @@ Everything above about moving code applies to the **work laptop only**. On the M
   SQLite replays the stale WAL over your restore.
 
 ### 2. Networking & Reverse Proxy
-- All external and internal HTTP/HTTPS traffic terminates at **Agni** (`192.168.0.200`) on Caddy.
+- All external and internal HTTP/HTTPS traffic terminates at **Prime** (`192.168.0.100`) on Caddy (host network, config `/mnt/andromeda/apps/caddy/Caddyfile`).
 - Whenever you modify `config/caddy/Caddyfile`, **ALWAYS** validate the configuration before reloading:
   ```bash
-  docker exec caddy caddy validate --config /etc/caddy/Caddyfile
-  docker exec caddy caddy reload --config /etc/caddy/Caddyfile
+  scripts/prime-exec.sh caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile   # must end exit=0
+  scripts/prime-exec.sh caddy caddy reload   --config /etc/caddy/Caddyfile --adapter caddyfile
   ```
-- 🔴 **There is NO working split-horizon DNS.** AdGuard's rewrites exist and are correctly
-  configured but are **not applied** — `foo.home`, which has no public record, returns NXDOMAIN with
-  the `ad` flag, i.e. a DNSSEC-validated upstream answer. All resolution comes from **public
-  Cloudflare DNS**: `*.lan.kkasbi.in` and `*.kkasbi.in` → `192.168.0.200`, `*.krynet.cc` →
-  `100.89.216.106` (Agni's Tailscale IP). ⚠️ So a plain LAN device with no Tailscale **cannot reach
-  `*.krynet.cc`**. Public records pointing at a private IP work remotely only because Agni advertises
-  `192.168.0.0/24` as a Tailscale subnet route. Detail and the measurement: `docs/networking.md`.
+- 🔴 **DNS since the consolidation (measured 2026-11-28).** The router hands out **Prime** (`192.168.0.100`)
+  as primary DNS; Prime's AdGuard rewrites `*.home`, `*.krynet.cc`, `*.kkasbi.in`, `*.lan.kkasbi.in` →
+  **`192.168.0.100`** for LAN clients (never the Tailscale IP: a LAN device without Tailscale could not reach
+  it). Legion's AdGuard (`192.168.0.150`) is the synced SECONDARY (adguardhome-sync, origin = Prime). **Public**
+  Cloudflare records: `*.kkasbi.in` and `*.lan.kkasbi.in` → `192.168.0.100`, `*.krynet.cc` →
+  `100.102.169.42` (Prime's tailnet IP). Tailscale split DNS sends `kkasbi.in`, `lan.kkasbi.in` and `krynet.cc` to
+  `100.102.169.42`. Prime advertises `192.168.0.0/24` as the subnet route. ⚠️ A public resolver (1.1.1.1) as the
+  router fallback breaks `*.home` and returns the tailnet IP for `*.krynet.cc`: keep the secondary at `.150`.
+  Detail: `docs/networking.md`.
 - 🔴 **Three name forms per service, and all three must be added together:** `<svc>.kkasbi.in`,
   `<svc>.lan.kkasbi.in`, `<svc>.krynet.cc`. They live in ONE Caddy site block
   (`*.krynet.cc, *.lan.kkasbi.in, *.kkasbi.in`) so they cannot drift apart.
@@ -223,20 +224,18 @@ Everything above about moving code applies to the **work laptop only**. On the M
   ⚠️ Vaultwarden `DOMAIN` and `JELLYFIN_PublishedServerUrl` are **single-valued** and still point at
   `krynet.cc`; the other names serve fine but generated links and the WebAuthn origin use that one.
 - 🔴 **`lan.kkasbi.in` is the canonical name; `krynet.cc` is a retained ALIAS — do not delete it.**
-  Every route in the Caddyfile serves both, 1:1 across all 50 hosts. All configs, docs, scripts and
+  Every route in the Caddyfile serves both, 1:1 across all 43 routes. All configs, docs, scripts and
   dashboards reference `*.lan.kkasbi.in`; `krynet.cc` stays purely for mobile apps already configured
   against it. **Removing the `krynet.cc` host matchers would break those apps silently**, and it buys
   nothing — the wildcard cert is already issued and costs nothing to keep renewing.
 - ⚠️ **Cloudflare ingress is deliberately disabled.** Off-LAN access is Tailscale-only, so a bare
   `*.kkasbi.in` name that resolves to Cloudflare returns 403 **by design** — that is not a fault to
   chase. The Cloudflare **API token is still in use** for DNS-01 cert challenges, which is unaffected.
-- ⚠️ There is **no `*.kkasbi.in` wildcard cert** — only `*.krynet.cc` and `*.lan.kkasbi.in`. Six bare
-  `.kkasbi.in` hosts sit in the Caddyfile without one, so prefer `lan.kkasbi.in` until that is resolved.
+- ✅ All three wildcard certs exist and are served by Prime's Caddy (`*.krynet.cc`, `*.lan.kkasbi.in`, `*.kkasbi.in`, Let's Encrypt via Cloudflare DNS-01, valid to Feb 2027). `fleet-validate.sh` checks their remaining days.
 
 ### 3. Docker & Stack Management Conventions (CRITICAL)
 - **Portainer Architecture & Ingress Endpoints**:
-  - **Agni Master Portainer (`https://portainer2.lan.kkasbi.in` / `192.168.0.200:9443`)**: Manages **Agni (Local)** and **Legion (Portainer Agent at `192.168.0.150:9001`)**.
-  - **Prime Portainer (`https://portainer.lan.kkasbi.in` / `192.168.0.100:9443`)**: Manages **Prime (TrueNAS applications)**.
+  - **Portainer (`https://portainer.lan.kkasbi.in` / `192.168.0.100:9443`)** is the single control plane: endpoint **2** = Prime (local), endpoint **12** = Legion (Portainer Agent at `192.168.0.150:9001`). Docker on Prime needs `sudo`, so use the API: `scripts/portainer-helper.sh`, `scripts/prime-put-file.sh` (write a file as root), `scripts/prime-exec.sh` (exec in a container).
 - **Portainer Stacks Standard**:
   - **ALWAYS** deploy, update, and manage services via **Portainer Stacks** (Portainer Web UI or via `scripts/portainer-helper.sh`) rather than running manual `docker compose` commands directly on node hosts.
   - **Bootstrap Daemon Exception**: Only `portainer_agent` is started directly via Docker Compose on remote worker nodes (`stacks/legion/portainer-agent.yml`) to initialize communication with the master Portainer server.
@@ -248,15 +247,15 @@ Everything above about moving code applies to the **work laptop only**. On the M
   - Record the running tag before changing it: `docker ps --format '{{.Image}}'`.
   - `docker system prune -a` deletes exactly the image you would roll back to. Never run it on a node with a live rollback target. **`docker image prune` (dangling only) is the sanctioned command.**
   - 🔴 **`docker system df`'s RECLAIMABLE column over-reads a prune by a wide margin** — it counts unused *tagged* images, which are the rollback targets. Legion reported `58.61GB (69%)` reclaimable while holding four dangling images. Size a prune with `docker images -f dangling=true`, and measure the result with `df -h /` rather than the reported "Total reclaimed space" (Legion: reported 5.59 GB, filesystem dropped 16 GB).
-- **Portainer API access**: tokens live at `~/.portainer/prime_token` and `~/.portainer/agni_token` (mode 600) on the **personal Mac**. They are *not* on the work laptop; an agent there must read them over SSH into the session and never write them to disk locally. Portainer also proxies the full Docker Engine API at `/api/endpoints/<id>/docker/...`, which is how to build or inspect images **without needing `sudo` on the node** — `sudo` on Prime requires a password and cannot be scripted.
+- **Portainer API access**: tokens live at `~/.portainer/prime_token` (mode 600) on the **personal Mac**. They are *not* on the work laptop; an agent there must read them over SSH into the session and never write them to disk locally. Portainer also proxies the full Docker Engine API at `/api/endpoints/<id>/docker/...`, which is how to build or inspect images **without needing `sudo` on the node** — `sudo` on Prime requires a password and cannot be scripted.
 - **Autonomous Agent API Tooling (`scripts/`)**:
   - **Home Assistant REST API**: [`scripts/ha-helper.sh`](scripts/ha-helper.sh) ➔ Programmatic smart home entity queries, service execution, energy monitoring, camera telemetry, and YAML validation.
-  - **Portainer API**: [`scripts/portainer-helper.sh`](scripts/portainer-helper.sh) ➔ Manage, deploy, redeploy, start, stop, and inspect stacks across Agni, Prime, and Legion programmatically.
+  - **Portainer API**: [`scripts/portainer-helper.sh`](scripts/portainer-helper.sh) ➔ Manage, deploy, redeploy, start, stop, and inspect stacks across Prime and Legion programmatically.
   - **Tailscale API**: [`scripts/tailscale-helper.sh`](scripts/tailscale-helper.sh) ➔ Inspect active Tailnet devices and generate pre-authenticated keys.
   - **Cloudflare API**: [`scripts/cloudflare-helper.sh`](scripts/cloudflare-helper.sh) ➔ Query DNS records, zones, and tunnels.
-  - **Tuya LAN discovery**: [`scripts/tuya-discover.py`](scripts/tuya-discover.py) ➔ Map Tuya/SmartLife devices to IPs by decoding the device ID they broadcast on UDP 6667. Needs no local key, no app and no router login. 🔴 **Run it on Agni** — the work laptop cannot ARP some Tuya devices and reports them as down.
+  - **Tuya LAN discovery**: [`scripts/tuya-discover.py`](scripts/tuya-discover.py) ➔ Map Tuya/SmartLife devices to IPs by decoding the device ID they broadcast on UDP 6667. Needs no local key, no app and no router login. 🔴 **Run it on Legion** (a node on the same LAN as the devices) — the work laptop cannot ARP some Tuya devices and reports them as down.
 - **Autonomous Agent Skills (`.agents/skills/`)**:
-  - [**`fleet-health`**](.agents/skills/fleet-health/SKILL.md) ➔ Automated 12-point health checks (containers, ZFS pools, GPU thermals, Tailscale, DNS, Gatus).
+  - [**`fleet-health`**](.agents/skills/fleet-health/SKILL.md) ➔ Automated health checks (containers, ZFS pools, GPU, Tailscale, DNS parity, Portainer stacks, Gatus, Healthchecks, backhaul).
   - [**`homeassistant-ops`**](.agents/skills/homeassistant-ops/SKILL.md) ➔ Programmatic smart home management, appliance power telemetry, camera streams, and zero-downtime YAML validation.
   - [**`portainer-ops`**](.agents/skills/portainer-ops/SKILL.md) ➔ Programmatic multi-node stack deployment, redeployment, and inspection.
   - [**`backup-dr`**](.agents/skills/backup-dr/SKILL.md) ➔ 3-2-1 backup verification, TrueNAS snapshots, and database disaster recovery execution.
@@ -266,8 +265,9 @@ Everything above about moving code applies to the **work laptop only**. On the M
     the work laptop: SSH aliases, service URLs, the machine-capability split, health checks.
   - [**`personal-transfer`**](.agents/skills/personal-transfer/SKILL.md) ➔ Moving commits from the
     work laptop to the personal Mac and on to GitHub, and the rare push-from-here case.
+  - [**`session-handoff`**](.agents/skills/session-handoff/SKILL.md) ➔ Keeping `docs/handoff/` current at every milestone and before you stop.
 
-  **Where these live, and why the layout looks doubled.** All seven are **real directories committed
+  **Where these live, and why the layout looks doubled.** All eight are **real directories committed
   here** under `.agents/skills/`. Claude only discovers skills under `.claude/`, so `.claude/skills/`
   is a **symlink mirror**, git-excluded via `.git/info/exclude`:
 
@@ -308,11 +308,9 @@ Everything above about moving code applies to the **work laptop only**. On the M
   - The corridor TP-Link Archer BE400 to office Archer AX10 Ethernet backhaul **must use the Blue WAN port** on the AX10. Connecting to orange LAN ports causes negotiation to fail down to 10BASE-T (10 Mbps).
   - Automatically monitored by `scripts/fleet-validate.sh` enforcing wire-speed 115 MB/s (~940 Mbps). See `docs/2026-11-NETWORK-SPEED-AND-TOPOLOGY-AUDIT.md`.
 - Base Docker networks:
-  - `agni_net` on Agni
   - `kry_net` and `traefik_proxy` on Prime
   - `legion_net` on Legion (Pre-existing networks must use `external: true` in Compose)
 - Standard UID/GID:
-  - Agni: `PUID=1000`, `PGID=1000`
   - Prime (TrueNAS): `PUID=568`, `PGID=568` (`apps` user)
   - Legion: `PUID=1000`, `PGID=1000`
 - Timezone: `TZ=Asia/Kolkata`
@@ -328,7 +326,7 @@ agent applied it. Two consequences, and both bite:
 | What you edited | What actually serves it | How it gets applied |
 |---|---|---|
 | `stacks/<node>/<stack>.yml` | Portainer's **own stored copy** of the compose content (stacks here are not git-backed — verify with `GitConfig`/`AutoUpdate` being `null` on `/api/stacks`) | Push the content to Portainer, then redeploy |
-| `config/caddy/Caddyfile` | A bind mount at `/home/agni/apps/docker/caddy/Caddyfile` — a **different file** from the checkout at `/home/agni/home-server` | Copy in, `caddy validate`, then `caddy reload` |
+| `config/caddy/Caddyfile` | A bind mount at `/mnt/andromeda/apps/caddy/Caddyfile` on Prime — a **different file** from the repo checkout | `scripts/prime-put-file.sh` (in place), `caddy validate`, then `caddy reload` |
 | `config/<service>/…` | Whatever path that container bind-mounts | Copy in, then restart or reload that service |
 
 So a merged PR is *inert*. This is useful — it means merging is always safe and the
@@ -390,7 +388,7 @@ scripts/fleet-validate.sh       # 0 = healthy, 1 = findings, 2 = something unche
 ```
 
 Read-only, ~10 s, and works from **either** machine with the Mac asleep: it needs only SSH, reading
-Prime's containers through Agni's Dozzle instead of Portainer. 🔴 **A power cycle's damage is a
+Prime's containers through Prime's own Dozzle instead of Portainer. 🔴 **A power cycle's damage is a
 container that failed to START** (exit 128, `RestartCount=0`) — Docker never retries that, and Gatus
 shows it only as "down". Failure classes and fixes: `fleet-health` skill, `reference/post-outage.md`.
 
@@ -404,7 +402,7 @@ curl -sk -H "X-API-Key: $TOKEN" "$API/api/stacks/<id>/file" \
 diff /tmp/live-stack.yml stacks/<node>/<stack>.yml
 
 # ingress: compare the live Caddyfile against the repo
-ssh agni "docker exec caddy cat /etc/caddy/Caddyfile" > /tmp/live-Caddyfile
+ssh prime "cat /mnt/andromeda/apps/caddy/Caddyfile" > /tmp/live-Caddyfile
 diff /tmp/live-Caddyfile config/caddy/Caddyfile
 ```
 
@@ -415,9 +413,9 @@ then make the other side match and commit the result.
 including the dashboards you would use to notice):
 
 ```bash
-scp config/caddy/Caddyfile agni:/tmp/Caddyfile.candidate
-ssh agni "docker cp /tmp/Caddyfile.candidate caddy:/tmp/Caddyfile.candidate && \
-          docker exec caddy caddy validate --config /tmp/Caddyfile.candidate"
+# a candidate in the mounted /config dir is visible inside the container; the live file stays untouched
+scripts/prime-put-file.sh config/caddy/Caddyfile /mnt/andromeda/apps/caddy/config/Caddyfile.candidate 568:568
+scripts/prime-exec.sh caddy caddy validate --config /config/Caddyfile.candidate --adapter caddyfile
 # only on 'Valid configuration' — copy into place, then reload
 ```
 
@@ -425,9 +423,8 @@ Validate a *candidate* copy first; never overwrite the live file and then find o
 
 ### 4. Fleet SSH Key & Access Standards
 - Passwordless ED25519 SSH keys (`~/.ssh/id_ed25519`) are standard across all nodes.
-- Direct host alias shortcuts: `ssh agni` (`192.168.0.200`), `ssh prime` (`192.168.0.100`), `ssh legion` (`192.168.0.150`).
+- Direct host alias shortcuts: `ssh prime` (`192.168.0.100`), `ssh legion` (`192.168.0.150`).
 - Tailscale IP mapping:
-  - `agni-server`: `100.89.216.106`
   - `prime-server`: `100.102.169.42`
   - `legion-server`: `100.117.26.106`
   - `mac`: `100.91.182.70`
@@ -461,19 +458,14 @@ Validate a *candidate* copy first; never overwrite the live file and then find o
 
 ---
 
-## 🤖 LiteLLM Gateway & Agent Connections
+## 🤖 LiteLLM Gateway — REMOVED (2026-11)
 
-All coding agents in the fleet connect to the **LiteLLM Gateway** hosted on Legion:
+The local AI stack (Ollama, LiteLLM, OpenWebUI) was **removed from Legion** at the owner's request, so the old gateway at
+`http://192.168.0.150:4000/v1` **no longer exists**; do not point agents at it and do not rely on the local models
+(`qwen2.5-coder`, `deepseek-r1:7b`, `llama3.1:8b`). The stack file is archived at `stacks/Archive/legion/ai-stack-20261128.yml`.
 
-* **Base URL:** `http://192.168.0.150:4000/v1`
-* **Health Check:** `curl http://192.168.0.150:4000/health/liveliness`
-* **Available Models via Gateway:**
-  - `qwen2.5-coder` (Local GPU model on Legion RTX 3060 - primary coding/sysadmin driver)
-  - `deepseek-r1:7b` (Local GPU reasoning model on Legion - root-cause debugging)
-  - `llama3.1:8b` (Local GPU general chat model on Legion)
-  - `gemini-3-flash` (Cloud Google AI - fast tool use)
-  - `claude-sonnet-4.5` / `claude-opus-4.6` (Cloud Anthropic - high intelligence)
-  - `gpt-5.3` / `gpt-5.2` (Cloud OpenAI)
+**Planned return (last phase, consolidation P12):** a cloud-only LiteLLM on **Prime** (`http://192.168.0.100:4000/v1`) from the
+`ai-web` stack (Portainer stack 78, currently **stopped**; its data is kept). Until then agents use their own provider APIs.
 
 ---
 
@@ -534,14 +526,14 @@ curl -sk -X PUT -H "X-API-Key: $TOKEN" -H "Content-Type: application/x-tar" \
 ### The personal Mac blocks deploys when it sleeps
 
 It stops answering SSH while still answering ping, and the Portainer tokens live only there
-(`~/.portainer/{prime,agni}_token`). **Ask for a wake rather than accepting a pasted token** -
+(`~/.portainer/prime_token`). **Ask for a wake rather than accepting a pasted token** -
 a token in a transcript is permanent.
 
 ## 🔍 Before concluding the fleet has drifted, check your own checkout
 
 The repo is what goes stale, so drift is the default suspicion - but verify it is real.
 
-A stale local `main` made `stacks/prime/nucleus.yml` look like it was missing
+A stale local `main` made stacks/prime/nucleus.yml look like it was missing
 `user: "568:568"` (the exact shape that had already crash-looped production once), when in
 fact the fix was merged two PRs earlier and simply unpulled.
 
@@ -571,49 +563,51 @@ commit onto `main` - if the trees match, it applies cleanly.
 
 ### 1. Check Status of Containers Across Nodes
 ```bash
-# On Agni:
-ssh agni "docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'"
-
-# On Prime:
-ssh prime "docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'"
-
-# On Legion:
+# On Legion (the docker CLI works there):
 ssh legion "docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'"
+
+# On Prime `ssh prime docker ps` prints NOTHING (docker needs sudo there). Use Portainer's API:
+T=$(tr -d '[:space:]' < ~/.portainer/prime_token)
+curl -sk -H "X-API-Key: $T" https://192.168.0.100:9443/api/endpoints/2/docker/containers/json \
+  | jq -r '.[]|"\(.Names[0]) \(.State) \(.Status)"'
+
+# Everything at once (read-only, ~10 s):
+scripts/fleet-validate.sh
 ```
 
 ### 2. Check GPU Utilization & Thermals on Legion
 ```bash
-nvidia-smi --query-gpu=utilization.gpu,utilization.memory,memory.used,memory.total,temperature.gpu --format=csv
+ssh legion nvidia-smi --query-gpu=utilization.gpu,utilization.memory,memory.used,memory.total,temperature.gpu --format=csv
 ```
 
 ### 3. Verify Immich ML Remote Offload
 ```bash
-# Health check from Prime:
+# Health check (any LAN host; expect `pong`):
 curl http://192.168.0.150:3003/ping
 ```
 
 ### 4. Git Repository Synchronization
 ```bash
-cd ~/home-server && git pull --rebase
+cd <your clone of home-server> && git fetch --all --prune && git pull --rebase   # then check `git status`
 ```
 
 ---
 
 ## 📂 Key Documentation References
 - [**🔁 Agent handoff — current state, plan, progress**](docs/handoff/HANDOFF.md) ← start here
-- [**Smart-home contract**](docs/SMART-HOME-DEVICE-INVENTORY.md)
-- [**Master Strategic Roadmap & Audit**](docs/plans/2026-08-FLEET-MASTER-ROADMAP.md)
-- [**Smart Home Architecture Plan**](docs/plans/2026-08-HOME-ASSISTANT-SMART-HOME-PLAN.md)
-- [**Smart Home Power Resilience Guide**](docs/HOME-ASSISTANT-DEVICE-RESILIENCE-GUIDE.md)
-- [**HA Disaster Recovery & Migration Runbook**](docs/HOME-ASSISTANT-DISASTER-RECOVERY-AND-MIGRATION-RUNBOOK.md)
-- [**Media Pipeline & Automation Plan**](docs/plans/2026-08-MEDIA-PIPELINE-AND-AUTOMATION-PLAN.md)
-- [**3-Node Redesign Blueprint**](docs/HOME-SERVER-REDESIGN.md)
+- **Smart-home contract**
+- **Master Strategic Roadmap & Audit**
+- **Smart Home Architecture Plan**
+- **Smart Home Power Resilience Guide**
+- **HA Disaster Recovery & Migration Runbook**
+- **Media Pipeline & Automation Plan**
+- [**3-Node Redesign Blueprint**](docs/HOME-SERVER-REDESIGN.md) *(historical, Aug 2026 — superseded by the 2026-11 two-node consolidation)*
 - [**Redesign Execution Progress**](docs/REDESIGN-PROGRESS.md) *(historical, Aug 2026 — superseded by `docs/handoff/`)*
 - [**Fleet Upgrades & Migrations**](docs/upgrades/README.md)
 - [**Fleet Strategic Plans**](docs/plans/README.md)
-- [**Agni Server Manual**](docs/AGNI-SERVER.md)
+- [**Agni Server Manual**](docs/AGNI-SERVER.md) *(retired node, history only)*
 - [**Prime Server Manual**](docs/PRIME-SERVER.md)
 - [**Legion Server Manual**](docs/LEGION-SERVER.md)
-- [**AI Stack Guide**](docs/AI-STACK.md)
+- [**AI Stack Guide**](docs/AI-STACK.md) *(historical: local AI removed 2026-11)*
 - [**Networking Deep Dive**](docs/networking.md)
 - [**Operations Playbook & FAQ**](docs/OPERATIONS-PLAYBOOK.md)

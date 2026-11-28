@@ -148,7 +148,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock # Optional, only if you want docker integration
       - /mnt/orion/apps-config/homarr:/appdata
     environment:
-      - SECRET_ENCRYPTION_KEY=d8b32650833bd25882eb1de4f47f9ee2761b0b1684ebcff9b22d26d2f9bb836e # <--- can be generated with `openssl rand -hex 32`
+      - SECRET_ENCRYPTION_KEY=<generate with: openssl rand -hex 32> # <--- can be generated with `openssl rand -hex 32`
     ports:
       - '7575:7575'
     networks:

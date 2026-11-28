@@ -53,7 +53,7 @@ Prime Folders:
 - Survives single-server failure
 - No manual intervention
 
-**Implementation:** See [SYNCTHING-SETUP.md](SYNCTHING-SETUP.md)
+**Implementation:** See SYNCTHING-SETUP.md
 
 ---
 
@@ -193,7 +193,7 @@ rclone sync /mnt/orion/apps-config/ \
    ```
 
 3. **Configure Folders:**
-   - See [SYNCTHING-SETUP.md](SYNCTHING-SETUP.md)
+   - See SYNCTHING-SETUP.md
 
 ### Step 2: Set Up Cloud Backup (Week 2)
 

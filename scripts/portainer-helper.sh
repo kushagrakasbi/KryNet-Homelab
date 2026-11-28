@@ -3,36 +3,32 @@
 # KryNet Portainer API Helper for Workstation & Autonomous Fleet Agents
 # ==============================================================================
 # Supports:
-#   - Agni Master Portainer (https://portainer2.krynet.cc) -> Manages Agni (local) & Legion (agent)
-#   - Prime Portainer (https://portainer.krynet.cc) -> Manages Prime (local)
+#   - Unified Prime Portainer (https://portainer.lan.kkasbi.in) -> Manages Prime (local) & Legion (agent)
 # ==============================================================================
 set -eo pipefail
 
-AGNI_PORTAINER_URL="${PORTAINER_AGNI_URL:-https://portainer2.krynet.cc}"
-PRIME_PORTAINER_URL="${PORTAINER_PRIME_URL:-https://portainer.krynet.cc}"
+PRIME_PORTAINER_URL="${PORTAINER_PRIME_URL:-https://192.168.0.100:9443}"
 
 usage() {
     echo "Usage: $0 <command> [arguments...]"
     echo ""
     echo "Commands:"
-    echo "  environments [agni|prime]                               - List environments on Agni or Prime Portainer"
-    echo "  stacks [agni|prime|legion|all]                          - List stacks deployed on target node"
+    echo "  environments [prime]                                    - List environments on Unified Prime Portainer"
+    echo "  stacks [prime|legion|all]                               - List stacks deployed on target node"
     echo "  get-stack <node> <stack_name>                           - Retrieve stack compose YAML and details"
     echo "  deploy <node> <stack_name> <compose_file> [env_file]    - Deploy or update a stack from local file"
     echo "  redeploy <node> <stack_name>                            - Repull images and redeploy an existing stack"
     echo "  stop <node> <stack_name>                                - Stop a stack"
     echo "  start <node> <stack_name>                               - Start a stack"
+    echo "  delete <node> <stack_name>                              - Delete a stack"
     echo "  containers <node>                                       - List all containers on target node"
     echo ""
-    echo "Target Nodes: agni, prime, legion"
+    echo "Target Nodes: prime, legion"
     exit 1
 }
 
 load_tokens() {
-    if [ -z "$PORTAINER_AGNI_TOKEN" ] && [ -f "$HOME/.portainer/agni_token" ]; then
-        PORTAINER_AGNI_TOKEN="$(cat "$HOME/.portainer/agni_token" | tr -d '[:space:]')"
-    fi
-    if [ -z "$PORTAINER_PRIME_TOKEN" ] && [ -f "$HOME/.portainer/prime_token" ]; then
+    if [ -z "${PORTAINER_PRIME_TOKEN:-}" ] && [ -f "$HOME/.portainer/prime_token" ]; then
         PORTAINER_PRIME_TOKEN="$(cat "$HOME/.portainer/prime_token" | tr -d '[:space:]')"
     fi
 }
@@ -42,42 +38,27 @@ resolve_node() {
     local target_node="$1"
     load_tokens
 
+    if [ -z "${PORTAINER_PRIME_TOKEN:-}" ]; then
+        echo "Error: PORTAINER_PRIME_TOKEN not found in env or ~/.portainer/prime_token" >&2
+        exit 1
+    fi
+    API_URL="$PRIME_PORTAINER_URL"
+    API_TOKEN="$PORTAINER_PRIME_TOKEN"
+
     case "$target_node" in
-        agni)
-            if [ -z "$PORTAINER_AGNI_TOKEN" ]; then
-                echo "Error: PORTAINER_AGNI_TOKEN not found in env or ~/.portainer/agni_token" >&2
-                exit 1
-            fi
-            API_URL="$AGNI_PORTAINER_URL"
-            API_TOKEN="$PORTAINER_AGNI_TOKEN"
-            ENDPOINT_ID=$(curl -k -s -H "X-API-Key: $API_TOKEN" "$API_URL/api/endpoints" | jq -r '.[] | select(.Name | test("local|agni"; "i")) | .Id' | head -n 1)
-            [ -n "$ENDPOINT_ID" ] || ENDPOINT_ID=1
-            ;;
         legion)
-            if [ -z "$PORTAINER_AGNI_TOKEN" ]; then
-                echo "Error: PORTAINER_AGNI_TOKEN not found in env or ~/.portainer/agni_token" >&2
-                exit 1
-            fi
-            API_URL="$AGNI_PORTAINER_URL"
-            API_TOKEN="$PORTAINER_AGNI_TOKEN"
             ENDPOINT_ID=$(curl -k -s -H "X-API-Key: $API_TOKEN" "$API_URL/api/endpoints" | jq -r '.[] | select(.Name | test("legion"; "i")) | .Id' | head -n 1)
             if [ -z "$ENDPOINT_ID" ] || [ "$ENDPOINT_ID" = "null" ]; then
-                echo "Error: Legion endpoint not found on Agni Portainer ($API_URL/api/endpoints)" >&2
+                echo "Error: Legion endpoint not found on Unified Portainer ($API_URL/api/endpoints)" >&2
                 exit 1
             fi
             ;;
         prime)
-            if [ -z "$PORTAINER_PRIME_TOKEN" ]; then
-                echo "Error: PORTAINER_PRIME_TOKEN not found in env or ~/.portainer/prime_token" >&2
-                exit 1
-            fi
-            API_URL="$PRIME_PORTAINER_URL"
-            API_TOKEN="$PORTAINER_PRIME_TOKEN"
-            ENDPOINT_ID=$(curl -k -s -H "X-API-Key: $API_TOKEN" "$API_URL/api/endpoints" | jq -r '.[0].Id')
+            ENDPOINT_ID=$(curl -k -s -H "X-API-Key: $API_TOKEN" "$API_URL/api/endpoints" | jq -r '.[] | select(.Name | test("krynet|prime|local"; "i")) | .Id' | head -n 1)
             [ -n "$ENDPOINT_ID" ] || ENDPOINT_ID=2
             ;;
         *)
-            echo "Error: Unknown node '$target_node'. Must be agni, prime, or legion." >&2
+            echo "Error: Unknown node '$target_node'. Must be prime or legion." >&2
             exit 1
             ;;
     esac
@@ -88,30 +69,17 @@ cmd="${1:-help}"
 case "$cmd" in
     environments)
         load_tokens
-        target="${2:-all}"
-        if [ "$target" = "agni" ] || [ "$target" = "all" ]; then
-            if [ -n "$PORTAINER_AGNI_TOKEN" ]; then
-                echo "=== Agni Master Portainer ($AGNI_PORTAINER_URL) Environments ==="
-                curl -k -s -H "X-API-Key: $PORTAINER_AGNI_TOKEN" "$AGNI_PORTAINER_URL/api/endpoints" | jq '.[] | {id: .Id, name: .Name, type: .Type, status: .Status, url: .URL}'
-            fi
-        fi
-        if [ "$target" = "prime" ] || [ "$target" = "all" ]; then
-            if [ -n "$PORTAINER_PRIME_TOKEN" ]; then
-                echo "=== Prime Portainer ($PRIME_PORTAINER_URL) Environments ==="
-                curl -k -s -H "X-API-Key: $PORTAINER_PRIME_TOKEN" "$PRIME_PORTAINER_URL/api/endpoints" | jq '.[] | {id: .Id, name: .Name, type: .Type, status: .Status, url: .URL}'
-            fi
-        fi
+        echo "=== Unified Prime Portainer ($PRIME_PORTAINER_URL) Environments ==="
+        curl -k -s -H "X-API-Key: $PORTAINER_PRIME_TOKEN" "$PRIME_PORTAINER_URL/api/endpoints" | jq '.[] | {id: .Id, name: .Name, type: .Type, status: .Status, url: .URL}'
         ;;
 
     stacks)
         target="${2:-all}"
         load_tokens
         if [ "$target" = "all" ]; then
-            $0 stacks agni
+            $0 stacks prime
             echo ""
             $0 stacks legion
-            echo ""
-            $0 stacks prime
         else
             resolve_node "$target"
             echo "=== Stacks on $target (Endpoint ID: $ENDPOINT_ID) ==="
@@ -147,15 +115,20 @@ case "$cmd" in
 
         stack_content=$(cat "$compose_file")
         
+        # Check if stack already exists
+        existing_stack_info=$(curl -k -s -H "X-API-Key: $API_TOKEN" "$API_URL/api/stacks" | jq --argjson ep "$ENDPOINT_ID" --arg name "$stack_name" \
+            '.[] | select(.EndpointId == $ep and .Name == $name)')
+        existing_stack_id=$(echo "$existing_stack_info" | jq -r .Id)
+
         # Build env array
-        env_json="[]"
         if [ -n "$env_file" ] && [ -f "$env_file" ]; then
             env_json=$(grep -v '^#' "$env_file" | grep '=' | jq -R -s 'split("\n") | map(select(length > 0)) | map(split("=") | {name: .[0], value: .[1:] | join("=")})')
+        elif [ -n "$existing_stack_id" ] && [ "$existing_stack_id" != "null" ]; then
+            env_json=$(echo "$existing_stack_info" | jq .Env)
+            [ "$env_json" != "null" ] || env_json="[]"
+        else
+            env_json="[]"
         fi
-
-        # Check if stack already exists
-        existing_stack_id=$(curl -k -s -H "X-API-Key: $API_TOKEN" "$API_URL/api/stacks" | jq --argjson ep "$ENDPOINT_ID" --arg name "$stack_name" \
-            '.[] | select(.EndpointId == $ep and .Name == $name) | .Id')
 
         if [ -n "$existing_stack_id" ] && [ "$existing_stack_id" != "null" ]; then
             echo "Stack '$stack_name' (ID: $existing_stack_id) exists on $target_node. Updating stack..."
@@ -243,6 +216,25 @@ case "$cmd" in
         fi
         
         curl -k -s -X POST -H "X-API-Key: $API_TOKEN" "$API_URL/api/stacks/$stack_id/start?endpointId=$ENDPOINT_ID" | jq .
+        ;;
+
+    delete)
+        target_node="${2:-}"
+        stack_name="${3:-}"
+        [ -n "$target_node" ] && [ -n "$stack_name" ] || usage
+        resolve_node "$target_node"
+
+        stack_id=$(curl -k -s -H "X-API-Key: $API_TOKEN" "$API_URL/api/stacks" | jq --argjson ep "$ENDPOINT_ID" --arg name "$stack_name" \
+            '.[] | select(.EndpointId == $ep and .Name == $name) | .Id')
+        
+        if [ -z "$stack_id" ] || [ "$stack_id" = "null" ]; then
+            echo "Stack '$stack_name' not found on node '$target_node'." >&2
+            exit 1
+        fi
+        
+        echo "Deleting stack '$stack_name' (ID: $stack_id) from $target_node..."
+        curl -k -s -X DELETE -H "X-API-Key: $API_TOKEN" "$API_URL/api/stacks/$stack_id?endpointId=$ENDPOINT_ID"
+        echo "Stack '$stack_name' deleted successfully."
         ;;
 
     containers)

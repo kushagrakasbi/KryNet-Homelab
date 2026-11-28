@@ -7,6 +7,7 @@ Format: *what you see* → *what is true* → *what to do*. Add a row when you h
 
 | You see | Truth | Do |
 |---|---|---|
+| 🔴 **#1.** A file copied off a dying SSD has the right size, no error, and **reads back all zeros** (Agni, 2026-11-28: 710 of 5250 extracted files; even `.ssh/*.pub` and HA backups) | A failing SSD can return zero-filled blocks with a successful read. `integrity_check` on a DB, JSON validity and a matching sha256 of the *copied* archive all pass, because the zeros were already in what was read | After ANY extraction from failing media, scan the copy for all-zero files (`scripts`-style: read each non-empty file, flag those that are only `\0`) and compare against a second source (pCloud backup). Never restore from the copy without a zero-check. Prefer rows/row-counts to checksums of the copy |
 | `ssh prime docker ps` prints nothing | Docker on Prime needs `sudo` (password). Prime has ~37 containers | Portainer API, or Agni's Dozzle stream (`fleet-validate.sh` does this) |
 | `zpool: sudo: a password is required` | `zpool`/`zfs` are just not on `truenas_admin`'s PATH | `export PATH=$PATH:/usr/sbin` |
 | Container `Exited (128)`, `RestartCount=0`, "restart: unless-stopped" | It **failed to start**; Docker never retries a start failure | Read `State.Error`; fix the cause; `docker start` |
@@ -21,6 +22,12 @@ Format: *what you see* → *what is true* → *what to do*. Add a row when you h
 | `ls -la /a /b` — first block is `/a` | `ls` sorts its operands | List one directory at a time |
 | A shell pipeline that should print, printed nothing, exit 0 | `ssh` inside `$(…)` swallowed the heredoc meant for the next command | `ssh -n` in command substitutions; treat silence as failure |
 | `date -d` error inside `ssh "…$(date -d …)"` | `$(…)` expanded locally on macOS (BSD date) | Compute timestamps locally, or single-quote the remote command |
+| Portainer stack just redeployed, API says `Status: 3` | Transient while the deploy finishes; it settles to `1` within about a minute | Re-read after a minute before assuming failure |
+| Portainer `stop` on a compose stack, containers gone | `stop` **removes** the stack's containers (volumes and bind-mount data stay); `start` recreates them | Expect it; data is not lost |
+| `jq -n --args '<filter>' "$@"` drops a `-c` | jq reads dash-prefixed positional args as its own options | Put the filter first and end options with `--args --` |
+| A tool call was reported **rejected** by the user | It may have **executed anyway** (a live Caddyfile was rewritten and reloaded) | Re-read live state before assuming nothing happened |
+| A long-lived container works, then loops after a restart | It was running on an old connection; a fresh start does the version check (Tdarr node 3.01 vs server 3.04) | Pin node and server to the same version and move them together |
+| `rm` of a file you did not create in `/dev/shm` fails | `/dev/shm` is sticky and the file is root-owned, so only root (or its owner) can delete it | Needs the owner's sudo; leave it if small |
 
 ## GPU / Legion
 
@@ -30,6 +37,7 @@ Format: *what you see* → *what is true* → *what to do*. Add a row when you h
 | All GPU containers dead after a reboot | New kernel without its precompiled NVIDIA module (no-dkms driver) | Install `linux-modules-nvidia-…-generic`; the kernel hold prevents recurrence |
 | `echo 4 > …/fan_mode` succeeded | This model ignores it; reads back 0 | Cooling is physical, not a sysfs knob |
 | Legion's clock is 5.5 h off | Legion is UTC, the others IST | `timedatectl` says synchronised |
+| Containers lose the GPU right after `daemon-reload` or the udev rule install | The reload is the regression test: containers started earlier report `NVML: Unknown Error` | `docker restart` the GPU containers, then `nvidia-smi -L` inside each (immich-ml, tdarr node, subgen failed on 2026-11-28) |
 
 ## Home Assistant
 
@@ -45,6 +53,7 @@ Format: *what you see* → *what is true* → *what to do*. Add a row when you h
 | A device `unavailable` | Its **upstream switch** may be off (TV Backlight sits behind TV Mains) | Read the power tree in `SMART-HOME-DEVICE-INVENTORY.md` §1 first |
 | A state change with no `parent_id`, no `user_id` | Came from outside HA automations (Tapo app, button, Alexa via emulated_hue) | Ask the owner before "fixing" it |
 | Tuya mapping by name looked right | Cloud names were assigned by function | Match by **datapoint index** |
+| After moving HA to a new host, two Tuya strips stay `unavailable` (error 901), and `ping`/`tcp 6668` say "No route to host" from every machine | The Wi-Fi devices do not answer ARP for the new host until a LAN broadcast reaches them; the other host can still connect | Run `scripts/tuya-discover.py` on the new host (the UDP 6667 broadcast refreshes ARP); HA retries within ~60 s and recovers |
 
 ## Frigate
 
@@ -63,6 +72,8 @@ Format: *what you see* → *what is true* → *what to do*. Add a row when you h
 | Durations like `2.4e+07h` | Stored in **microseconds** | Divide by 3.6e9 |
 | `last_start` set | Run in progress — cleared on success | Not broken |
 | `rclone … --ignore-errors` succeeded | Run completed; not every file necessarily copied | Read `Errors:` in the log |
+| AdGuard crash-loops: `Page expected to be: 79, but self identifies as 0` | `stats.db` copied from a dying disk is corrupt | Move `work/data/stats.db` aside; AdGuard recreates it (stats are not precious) |
+| A `git diff` of a config you are scrubbing prints the old secret | The removed lines are shown | Mask with `sed`, or compare `grep -c` instead of printing |
 
 ## Git / GitHub / process
 
@@ -72,3 +83,4 @@ Format: *what you see* → *what is true* → *what to do*. Add a row when you h
 | Repo looks drifted from the fleet | Local `main` was stale (sleeping Mac) | `git fetch` first — GitHub fetch works from both machines |
 | A command naming the torrent client is blocked | Work-laptop DLP blocks that name | Do that step from the personal Mac or hand it to the owner — never obfuscate |
 | A doc says "verified" | It was verified *then* | Re-measure anything you rely on |
+| You push a long-lived docs branch for hours and its PR looks fine | The branch's PR may have **already merged** (ai-docs #5 merged before the session started; 15 commits went onto a merged branch) | `gh pr list --head <branch> --state all` BEFORE the first push to any docs branch; if merged, cut a fresh branch from `origin/main` and cherry-pick (never force-push) |

@@ -1,5 +1,7 @@
 # 🛠️ KryNet Homelab — Improvements & Future Roadmap
 
+> ⚠️ **Historical — the February 2026 roadmap.** Its status claims are not current. Live state, plan and progress: [`docs/handoff/`](handoff/HANDOFF.md).
+
 **Last Updated:** 21 February 2026  
 **Scope:** Agni (192.168.0.200) + Prime (192.168.0.100)
 
@@ -65,7 +67,7 @@ Both rclone jobs sync unencrypted data to pCloud. Use `rclone crypt` remote wrap
 ### 🔐 Vaultwarden — Password Manager
 
 **Server:** Agni (survives Prime downtime — critical infrastructure)  
-**Access:** `https://vault.krynet.cc`  
+**Access:** `https://vault.lan.kkasbi.in`  
 **Why:** Shared Bitwarden-compatible password vault for household accounts. Browser extensions + mobile apps.
 
 ```yaml
@@ -80,7 +82,7 @@ services:
     environment:
       - TZ=${TZ}
       - SIGNUPS_ALLOWED=false
-      - DOMAIN=https://vault.krynet.cc
+      - DOMAIN=https://vault.lan.kkasbi.in
     volumes:
       - /home/agni/apps/docker/vaultwarden:/data
     networks:
@@ -95,8 +97,8 @@ networks:
 > After first signup, set `SIGNUPS_ALLOWED=false` and redeploy to lock registration.
 
 **Post-deploy:**
-1. Add `vault.krynet.cc` to Caddy config → `localhost:8222`
-2. Add DNS rewrite in AdGuard for `vault.krynet.cc`
+1. Add `vault.lan.kkasbi.in` to Caddy config → `localhost:8222`
+2. Add DNS rewrite in AdGuard for `vault.lan.kkasbi.in`
 3. Add Cloudflare Tunnel route for external access
 4. Install Bitwarden browser extension + mobile app
 5. Create organization for shared household passwords
@@ -107,7 +109,7 @@ networks:
 ### 📄 Paperless-ngx — Document Management
 
 **Server:** Prime (andromeda pool)    
-**Access:** `https://docs.krynet.cc`  
+**Access:** `https://docs.lan.kkasbi.in`  
 **Why:** OCR, tag, and search all household documents — bills, warranties, insurance, medical, tax papers.
 
 ```yaml
@@ -139,7 +141,7 @@ services:
       - PAPERLESS_REDIS=redis://paperless-redis:6379
       - PAPERLESS_TIME_ZONE=${TZ}
       - PAPERLESS_OCR_LANGUAGE=eng+hin
-      - PAPERLESS_URL=https://docs.krynet.cc
+      - PAPERLESS_URL=https://docs.lan.kkasbi.in
       - PAPERLESS_ADMIN_USER=admin
       - PAPERLESS_ADMIN_PASSWORD=${PAPERLESS_ADMIN_PASS}
       - USERMAP_UID=${PUID}
@@ -156,7 +158,7 @@ networks:
 ```
 
 **Post-deploy:**
-1. Add `docs.krynet.cc` proxy entry in Caddy → `192.168.0.100:8010`
+1. Add `docs.lan.kkasbi.in` proxy entry in Caddy → `192.168.0.100:8010`
 2. Drop files into `/mnt/andromeda/apps/paperless/consume` to auto-import
 3. Install Paperless mobile app for scanning documents with phone camera
 4. Set up tags: `bills`, `insurance`, `medical`, `tax`, `warranty`, `property`
@@ -167,7 +169,7 @@ networks:
 ### 📰 FreshRSS — RSS Reader
 
 **Server:** Prime  
-**Access:** `https://rss.krynet.cc`  
+**Access:** `https://rss.lan.kkasbi.in`  
 **Why:** Follow news, blogs, YouTube channels, and tech sites without social media. Separate accounts for each user.
 
 ```yaml
@@ -199,7 +201,7 @@ networks:
 ```
 
 **Post-deploy:**
-1. Add `rss.krynet.cc` proxy entry in Caddy → `192.168.0.100:8086`
+1. Add `rss.lan.kkasbi.in` proxy entry in Caddy → `192.168.0.100:8086`
 2. Create accounts for you and your wife
 3. Import OPML feeds or add manually
 4. Mobile: use Reeder (iOS) or FeedMe (Android) with FreshRSS API
@@ -210,7 +212,7 @@ networks:
 *(Alternative: Actual Budget if budgeting is higher priority)*
 
 **Server:** Prime  
-**Access:** `https://grocy.krynet.cc`  
+**Access:** `https://grocy.lan.kkasbi.in`  
 **Why:** Grocery/pantry tracking, shopping lists, expiry date alerts, chore management, meal planning.
 
 ```yaml
@@ -240,7 +242,7 @@ networks:
 ```
 
 **Post-deploy:**
-1. Add `grocy.krynet.cc` proxy entry in Caddy → `192.168.0.100:9283`
+1. Add `grocy.lan.kkasbi.in` proxy entry in Caddy → `192.168.0.100:9283`
 2. Set up household members
 3. Start adding pantry items with expiry dates
 4. Create recurring chore schedule
@@ -255,7 +257,7 @@ These are confirmed as desirable but not deploying immediately:
 ### 📡 Changedetection.io — Website Change Monitor
 
 **Server:** Prime  
-**Access:** `https://changes.krynet.cc`  
+**Access:** `https://changes.lan.kkasbi.in`  
 **Why:** Track price drops, government notices, job postings, apartment listings. Sends notifications via Gotify when content changes.
 
 ```yaml
@@ -269,7 +271,7 @@ services:
       - "5000:5000"
     environment:
       - TZ=${TZ}
-      - BASE_URL=https://changes.krynet.cc
+      - BASE_URL=https://changes.lan.kkasbi.in
     volumes:
       - ${DOCKER_CONFIG_PATH}/changedetection:/datastore
     networks:
@@ -288,7 +290,7 @@ networks:
 ### 🔖 Linkding — Bookmark Manager
 
 **Server:** Prime  
-**Access:** `https://links.krynet.cc`  
+**Access:** `https://links.lan.kkasbi.in`  
 **Why:** Shared bookmarks with tags and full-text search. Browser extensions for one-click saving.
 
 ```yaml
@@ -320,7 +322,7 @@ networks:
 ### 📅 Radicale — CalDAV/CardDAV Server
 
 **Server:** Agni (critical personal data — survives Prime downtime)  
-**Access:** `https://cal.krynet.cc`  
+**Access:** `https://cal.lan.kkasbi.in`  
 **Why:** Self-hosted shared calendar and contacts. Syncs with iPhone/Android calendar apps natively.
 
 ```yaml
@@ -378,9 +380,9 @@ networks:
 
 | Component | Port | Access |
 |-----------|------|--------|
-| **OpenWebUI** | 3999 | `https://ow.krynet.cc` |
-| **LiteLLM** | 4000 | `https://litellm.krynet.cc` |
-| **Ollama** | 11434 | `https://ollama.krynet.cc` |
+| **OpenWebUI** | 3999 | `https://ow.lan.kkasbi.in` |
+| **LiteLLM** | 4000 | `https://litellm.lan.kkasbi.in` |
+| **Ollama** | 11434 | `https://ollama.lan.kkasbi.in` |
 
 **Cloud Models:** Claude Opus 4.6/4.5, Sonnet 4.5, Haiku 4.5, GPT 5.1/5.2/5.3, Gemini 3.1 Pro/Flash, Gemini 3 Pro/Flash
 **Local Models (Ollama):** llama3.2, gemma3:4b

@@ -1,5 +1,9 @@
 # 🌐 KryNet Networking Quick Reference
 
+> ### 📝 Updated 2026-11-28 — two-node fleet
+> Agni (`192.168.0.200`) is retired. The diagram below that shows Agni as the network core is **historical**: Prime is the core (Caddy, AdGuard primary, monitoring) and Legion
+> runs Home Assistant and the AdGuard secondary. Current facts: `docs/networking.md` (top banner) and `docs/handoff/HANDOFF.md`.
+
 **One-Page Guide for Common Networking Tasks**
 
 ---
@@ -47,11 +51,11 @@
 
 | Service | URL |
 |---------|-----|
-| Dashboard | `https://home.krynet.cc` |
-| Photos | `https://photos.krynet.cc` |
-| Media | `https://media.krynet.cc` |
-| Requests | `https://request.krynet.cc` |
-| Status | `https://status.krynet.cc` |
+| Dashboard | `https://home.lan.kkasbi.in` |
+| Photos | `https://photos.lan.kkasbi.in` |
+| Media | `https://media.lan.kkasbi.in` |
+| Requests | `https://request.lan.kkasbi.in` |
+| Status | `https://status.lan.kkasbi.in` |
 
 ### Internal/VPN Access (No Auth Proxy)
 
@@ -59,9 +63,8 @@
 |---------|-----|
 | TrueNAS | `https://server.lan.kkasbi.in` |
 | Portainer (Prime) | `https://portainer.lan.kkasbi.in` |
-| Portainer (Agni) | `https://portainer2.lan.kkasbi.in` |
+| Portainer (legacy alias → the same Prime Portainer) | `https://portainer2.lan.kkasbi.in` |
 | Logs (Prime) | `https://logs.lan.kkasbi.in` |
-| Logs (Agni) | `https://logs2.lan.kkasbi.in` |
 
 ---
 
@@ -82,55 +85,57 @@
 
 ```bash
 # From LAN (should return local IP)
-nslookup photos.krynet.cc 192.168.0.200
+nslookup photos.lan.kkasbi.in 192.168.0.100      # Prime primary; Legion secondary is 192.168.0.150
 
 # From external (should return Cloudflare IP)
-nslookup photos.krynet.cc 1.1.1.1
+nslookup photos.lan.kkasbi.in 1.1.1.1
 ```
 
 ### Restart Reverse Proxy
 
 ```bash
-# On Agni
-docker restart caddy
-docker logs caddy --tail 20
+# Caddy runs on Prime. Prefer a validated reload (no restart): see "Reload Caddyfile" below.
+# If a restart is really needed (docker needs sudo on Prime, so use Portainer):
+T=$(tr -d '[:space:]' < ~/.portainer/prime_token)
+curl -sk -X POST -H "X-API-Key: $T" https://192.168.0.100:9443/api/endpoints/2/docker/containers/caddy/restart
+curl -sk -H "X-API-Key: $T" "https://192.168.0.100:9443/api/endpoints/2/docker/containers/caddy/logs?stdout=1&stderr=1&tail=20" | LC_ALL=C tr -cd '[:print:]\n'
 ```
 
 ### Check Tunnel Status
 
-```bash
-# On Agni
-docker logs cloudflared --tail 20
-```
+There is **no tunnel**: Cloudflare ingress was retired and `cloudflared` no longer runs. Off-LAN access is Tailscale only (`tailscale status`).
 
 ### Check VPN Status
 
 ```bash
-# On Agni
-docker exec tailscale-agni tailscale status
+# From the Mac:  tailscale status
+# On Legion:
+ssh legion docker exec tailscale-legion tailscale status
+# (Prime's tailscale runs in a TrueNAS app: use Portainer or `tailscale status` from any tailnet host; expect prime-server + legion-server active)
 ```
 
 ### Reload Caddyfile
 
 ```bash
-# On Agni
-docker exec caddy caddy reload --config /etc/caddy/Caddyfile
+# Caddy runs on Prime; docker needs sudo there, so use the Portainer helper (validate FIRST, then reload):
+scripts/prime-exec.sh caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+scripts/prime-exec.sh caddy caddy reload   --config /etc/caddy/Caddyfile --adapter caddyfile
 ```
 
 ---
 
 ## 📊 Key Ports
 
-### Agni (192.168.0.200)
+### Core services — now on Prime (192.168.0.100); Home Assistant on Legion (192.168.0.150)
 
-| Port | Service |
-|------|---------|
-| 53 | AdGuard DNS |
-| 80/443 | Caddy |
-| 3000 | Grafana |
-| 3001 | Gatus |
-| 8123 | Home Assistant |
-| 9090 | Prometheus |
+| Port | Service | Host |
+|------|---------|------|
+| 53 | AdGuard DNS (primary; Legion `.150:53` is the secondary) | Prime |
+| 80/443 | Caddy | Prime |
+| 3000 | Grafana | Prime |
+| 3001 | Gatus | Prime |
+| 8123 | Home Assistant | **Legion** |
+| 9090 | Prometheus | Prime |
 
 ### Prime (192.168.0.100)
 
@@ -149,8 +154,8 @@ docker exec caddy caddy reload --config /etc/caddy/Caddyfile
 
 ### Service Not Reachable
 
-1. **Check Caddy:** `docker logs caddy`
-2. **Check DNS:** `nslookup <domain> 192.168.0.200`
+1. **Check Caddy:** `scripts/prime-exec.sh caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile` (docker on Prime needs sudo; logs via Dozzle `logs.lan.kkasbi.in`)
+2. **Check DNS:** `nslookup <domain> 192.168.0.100` and `192.168.0.150`
 3. **Check container:** `docker ps | grep <service>`
 
 ### Slow Tunnel Performance
@@ -171,10 +176,11 @@ docker exec caddy caddy reload --config /etc/caddy/Caddyfile
 
 | File | Path | Server |
 |------|------|--------|
-| Caddyfile | `/home/agni/apps/docker/caddy/Caddyfile` | Agni |
-| AdGuard Config | `/home/agni/apps/docker/adguard/conf/` | Agni |
-| AdGuard Config | `/mnt/orion/apps-config/adguardhome/conf/` | Prime |
-| Prometheus | `/home/agni/apps/docker/prometheus/config/` | Agni |
+| Caddyfile | `/mnt/andromeda/apps/caddy/Caddyfile` | Prime |
+| AdGuard Config | `/mnt/orion/apps-config/adguardhome/conf/` | Prime (origin) |
+| AdGuard Config | `/home/legion/apps/docker/adguard/conf/` | Legion (synced replica) |
+| Prometheus | `/mnt/andromeda/apps/prometheus/config/` | Prime |
+| Home Assistant | `/home/legion/apps/docker/ha/config/` | Legion |
 
 ---
 

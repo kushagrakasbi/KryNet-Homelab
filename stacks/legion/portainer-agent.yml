@@ -1,6 +1,6 @@
 services:
   portainer-agent:
-    image: portainer/agent:2.21.5
+    image: portainer/agent:2.45.3
     container_name: portainer_agent
     restart: unless-stopped
     ports:

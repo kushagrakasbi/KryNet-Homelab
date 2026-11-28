@@ -151,7 +151,7 @@ networks:
 | **Face Vector Reindex** | Container log inspection | `173,656` vectors indexed | ✅ PASS |
 | **Geodata Import** | Container log inspection | `227,901` geodata records in 5.91s | ✅ PASS |
 | **ML Node Offload** | `http://192.168.0.150:3003` | Connected & Healthy (CUDA RTX 3060) | ✅ PASS |
-| **Reverse Proxy Ingress**| `curl https://photos.krynet.cc` | `HTTP/2 200 OK` (Caddy on Agni) | ✅ PASS |
+| **Reverse Proxy Ingress**| `curl https://photos.lan.kkasbi.in` | `HTTP/2 200 OK` (Caddy on Agni) | ✅ PASS |
 | **Power Tools Web** | `http://192.168.0.100:8001` | `HTTP/1.1 200 OK` | ✅ PASS |
 
 ---

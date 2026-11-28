@@ -1,0 +1,45 @@
+services:
+  subgen:
+    image: mccloud/subgen:latest
+    container_name: subgen
+    restart: unless-stopped
+    environment:
+      - TRANSCRIBE_DEVICE=cuda
+      - WHISPER_MODEL=medium
+      - CONCURRENT_TRANSCRIPTIONS=1
+      - PUID=568
+      - PGID=568
+      - TZ=Asia/Kolkata
+    ports:
+      - "9000:9000"
+    volumes:
+      - /mnt/prime-media:/data
+      - /home/legion/apps/docker/subgen/models:/models
+      - /home/legion/apps/docker/subgen/config:/config
+    # Explicit device nodes: the deploy.reservations GPU grant alone is dropped from the container's device cgroup by a
+    # `systemctl daemon-reload` (NVML: Unknown Error); explicit devices survive it (frigate always had them). Keep both.
+    devices:
+      - /dev/nvidia0:/dev/nvidia0
+      - /dev/nvidiactl:/dev/nvidiactl
+      - /dev/nvidia-modeset:/dev/nvidia-modeset
+      - /dev/nvidia-uvm:/dev/nvidia-uvm
+      - /dev/nvidia-uvm-tools:/dev/nvidia-uvm-tools
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - legion_net
+
+networks:
+  legion_net:
+    name: legion_net
+    external: true

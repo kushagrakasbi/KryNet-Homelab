@@ -1,17 +1,25 @@
-# widgets.yaml
+# widgets.yaml - KryNet Information Widgets
 
 - search:
     provider: google
-    focus: true
+    focus: false
     target: _blank
 
+- openmeteo:
+    label: Pimpri-Chinchwad
+    latitude: 18.62
+    longitude: 73.81
+    timezone: Asia/Kolkata
+    units: metric
+    cache: 5
+
 - datetime:
-    text_size: 3xl
+    text_size: 2xl
     locale: en-IN
     format:
-        dateStyle: short
-        timeStyle: short
-        hourCycle: h23
+      dateStyle: medium
+      timeStyle: short
+      hourCycle: h23
 
 - resources:
     label: TrueNAS Server
@@ -19,13 +27,3 @@
     cputemp: true
     memory: true
     uptime: true
-
-
-
-#- openmeteo:
-#    label: Pimpri-Chinchwad
-#    latitude: 18.62
-#    longitude: 73.81
-#    timezone: Asia/Kolkata
-#    units: metric
-#    cache: 5

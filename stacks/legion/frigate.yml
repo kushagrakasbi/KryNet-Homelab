@@ -1,0 +1,63 @@
+# ==============================================================================
+# Frigate NVR (AI Video Surveillance Stack with NVIDIA GPU Acceleration)
+# Node: ⚡ Legion (192.168.0.150) | Ingress: :5000 / WebRTC :8555 / go2rtc :1984
+# GPU: NVIDIA GeForce RTX 3060 (TensorRT / CUDA Detector & ffmpeg hwaccel)
+# ==============================================================================
+
+services:
+  frigate:
+    container_name: frigate
+    privileged: true
+    restart: unless-stopped
+    # Live image is the TensorRT variant; the plain `stable` tag here was drift.
+    image: ghcr.io/blakeblackshear/frigate:stable-tensorrt
+    # 🔴 Frigate refused to start cleanly at 256mb: "should be increased to at
+    # least 306 MB" — three 1080p detect streams need ~89 MB each. Detection now
+    # runs on the 640x360 substream (~6.9 MB each, 20.5 MB total), so this is
+    # mostly headroom for the Tapo/CP Plus cameras being added. tmpfs is
+    # allocated on use, so a large value costs nothing until it is needed.
+    shm_size: "512mb"
+    runtime: nvidia
+    devices:
+      - /dev/nvidia0:/dev/nvidia0
+      - /dev/nvidiactl:/dev/nvidiactl
+      - /dev/nvidia-modeset:/dev/nvidia-modeset
+      - /dev/nvidia-uvm:/dev/nvidia-uvm
+      - /dev/nvidia-uvm-tools:/dev/nvidia-uvm-tools
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /home/legion/apps/docker/frigate/config:/config
+      - /home/legion/apps/docker/frigate/storage:/media/frigate
+      - type: tmpfs
+        target: /tmp/cache
+        tmpfs:
+          size: 1000000000
+    ports:
+      - "5000:5000"
+      - "8554:8554" # RTSP feeds
+      - "8555:8555/tcp" # WebRTC
+      - "8555:8555/udp" # WebRTC
+    # ⚠️ There were TWO `environment:` keys in this file. YAML keeps only the
+    # last, so anything added to the first was silently discarded. One block only.
+    environment:
+      # 🔴 Camera credentials live here, never in config.yml. Set them in
+      # Portainer -> Stack -> Environment variables. No defaults on purpose: a
+      # default password in a public repo is the problem being fixed, not a
+      # convenience. Names MUST start with FRIGATE_ — Frigate substitutes nothing else.
+      # With the prefix, an unset variable fails config load loudly; without it the
+      # literal placeholder reaches the camera and fails quietly as bad credentials.
+      - FRIGATE_CAM_BEDROOM_USER=${FRIGATE_CAM_BEDROOM_USER}
+      - FRIGATE_CAM_BEDROOM_PASS=${FRIGATE_CAM_BEDROOM_PASS}
+      - FRIGATE_CAM_KIDS_USER=${FRIGATE_CAM_KIDS_USER}
+      - FRIGATE_CAM_KIDS_PASS=${FRIGATE_CAM_KIDS_PASS}
+      - FRIGATE_CAM_HALL_USER=${FRIGATE_CAM_HALL_USER}
+      - FRIGATE_CAM_HALL_PASS=${FRIGATE_CAM_HALL_PASS}
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      - TZ=Asia/Kolkata
+    networks:
+      - legion_net
+
+networks:
+  legion_net:
+    external: true

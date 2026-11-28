@@ -1,6 +1,6 @@
 # 🗺️ Overall plan — KryNet home server
 
-**Last updated:** 2026-10-07. Current state and the live queue are in [`HANDOFF.md`](HANDOFF.md); this
+**Last updated:** 2026-11-28 (two-node draft; the older tracks below predate it). Current state and the live queue are in [`HANDOFF.md`](HANDOFF.md); this
 file is the *why* behind the order.
 
 ## Principles that set the order
@@ -19,14 +19,13 @@ file is the *why* behind the order.
 
 ## 1. The fleet in one paragraph
 
-Three nodes on the home LAN: **Agni** (`192.168.0.200`, Ubuntu) is the ingress (Caddy), DNS (AdGuard
-primary), Home Assistant, monitoring (Gatus, Prometheus, Grafana, Healthchecks, Gotify) and Portainer
-for itself and Legion. **Prime** (`192.168.0.100`, TrueNAS SCALE) holds the ZFS pools (`orion`,
-`andromeda`), media (*arr, Jellyfin, Tdarr server), Immich, Paperless, AdGuard secondary and **nucleus**
-(personal finance, production data). **Legion** (`192.168.0.150`, a Lenovo laptop running Ubuntu) is
-the GPU node (RTX 3060 Laptop, 6 GB): Ollama, LiteLLM, OpenWebUI, Immich ML, Frigate, subgen, Tdarr
-node. External access is **Tailscale only** — Cloudflare tunnels are deliberately disabled. Every
-service answers on three names: `*.lan.kkasbi.in`, `*.kkasbi.in` and `*.krynet.cc` (the last kept for
+Two nodes on the home LAN since the 2026-11 consolidation (Agni, whose SSD was dying, was retired). **Prime** (`192.168.0.100`,
+TrueNAS SCALE) holds the ZFS pools (`orion`, `andromeda`), ingress (Caddy), DNS (AdGuard primary), Vaultwarden, monitoring
+(Gatus, Prometheus, Grafana, Healthchecks, Gotify), Portainer for both nodes, media (*arr, Jellyfin, Tdarr server), Immich,
+Paperless and **nucleus** (personal finance, production data). **Legion** (`192.168.0.150`, a Lenovo laptop running Ubuntu) runs
+Home Assistant + Matter, the AdGuard secondary and the GPU work (RTX 3060 Laptop, 6 GB): Immich ML, Frigate, subgen, Tdarr node.
+Local AI was removed; LiteLLM returns last, cloud-only, on Prime. External access is **Tailscale only** — Cloudflare tunnels are
+deliberately disabled. Every service answers on three names: `*.lan.kkasbi.in`, `*.kkasbi.in` and `*.krynet.cc` (the last kept for
 mobile-app backward compatibility). Full detail: `AGENTS.md`, `docs/*-SERVER.md`.
 
 ---
@@ -159,8 +158,9 @@ image older than its tag now points to (a recreate would silently upgrade it) ·
 container of the stack must be running, healthy where it has a check, and show the limit in
 `docker inspect` — **first failure: roll that stack back and stop.**
 
-**Order:** Legion → Prime (DNS stack last) → Agni (AdGuard last, after Prime's DNS is verified, so DNS is
-never down on both). **Caddy is never part of a bulk change.**
+**Order:** Legion → Prime (DNS stack last). **Caddy is never part of a bulk change.**
+> ⚠️ The `agni` rows below are the **2026-10 sizing inputs** and are historical: Agni was retired 2026-11 and its services now run on Prime (stacks 74–79) and Legion (80–88).
+> Re-measure the peaks on the new hosts before applying any limit to a moved service.
 
 | Node | Stack (id) | Service → proposed `mem_limit` (30-day peak) |
 |---|---|---|

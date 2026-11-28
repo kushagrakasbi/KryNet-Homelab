@@ -1,5 +1,10 @@
 # 🛠️ Operations Playbook
 
+> ### 📝 Updated 2026-11-28 — two-node fleet
+> Agni is retired; commands below that `ssh agni` or use `192.168.0.200` no longer apply. Equivalents: Caddy → `scripts/prime-put-file.sh` +
+> `scripts/prime-exec.sh caddy caddy validate/reload` (see the `caddy-proxy` skill); Docker on Prime needs `sudo`, so use Portainer's API
+> (`portainer-ops` skill); Home Assistant is on Legion (`homeassistant-ops` skill); health = `scripts/fleet-validate.sh`.
+
 **KryNet Homelab — Runbooks for common operational tasks and incident resolution**
 
 ---
@@ -313,8 +318,8 @@ networks:
 
 ---
 
-### 5. Multi-Node Prometheus Scrape Configuration on Agni
-To scrape metrics from all 3 nodes, configure `/home/agni/apps/docker/prometheus/config/prometheus.yml`:
+### 5. Multi-Node Prometheus Scrape Configuration on Prime
+To scrape metrics from both nodes, configure `/mnt/andromeda/apps/prometheus/config/prometheus.yml` on Prime (the repo copy is `config/prometheus/prometheus.yml`):
 ```yaml
 global:
   scrape_interval: 15s
@@ -381,23 +386,11 @@ docker start immich_postgres immich_server
 
 ---
 
-### Runbook B: Vaultwarden Password Vault Restoration (Agni)
-Vaultwarden SQLite databases and RSA keys are backed up every 12h to `pcloud:Backups/Krynet-Agni/vaultwarden/`.
+### Runbook B: Vaultwarden Password Vault Restoration (Prime)
+Vaultwarden runs on **Prime** (Portainer stack 74, data `/mnt/orion/apps-config/vaultwarden/`). A TrueNAS cron job (id 1, 02:30) writes an atomic daily snapshot `db_YYYYMMDD_HHMMSS.sqlite3` (14-day prune), and `backup-prime` uploads the folder to `pcloud:Backups/Krynet-Prime/Configs/vaultwarden` every 12 h.
+The older Agni-era copy `pcloud:Backups/Krynet-Agni/vaultwarden` is history only.
 
-**To restore Vaultwarden:**
-```bash
-# 1. SSH into Agni
-ssh agni
-
-# 2. Stop Vaultwarden container
-docker stop vaultwarden
-
-# 3. Restore data directory from pCloud using host rclone:
-rclone sync pcloud:Backups/Krynet-Agni/vaultwarden /home/agni/apps/docker/vaultwarden --config /home/agni/apps/docker/rclone/rclone.conf
-
-# 4. Start Vaultwarden
-docker start vaultwarden
-```
+**To restore:** follow the `backup-dr` skill, **Runbook 3** (production-warning block first; verify the candidate snapshot by row count; stop the stack through Portainer; remove **all three** of `db.sqlite3`, `-wal`, `-shm`; copy the snapshot in; start the stack).
 
 ---
 
@@ -422,5 +415,5 @@ docker start paperless-redis paperless-ngx
 ---
 
 **Last Updated:** August 2026  
-**Applies to Fleet:** 🔥 Agni (`192.168.0.200`), 🌟 Prime (`192.168.0.100`), ⚡ Legion (`192.168.0.150`)  
+**Applies to Fleet:** 🌟 Prime (`192.168.0.100`), ⚡ Legion (`192.168.0.150`) (🔥 Agni, `192.168.0.200`, retired 2026-11)  
 **Shell Note:** When SSH-ing to TrueNAS or Ubuntu nodes, use `sudo -i` for root maintenance tasks.

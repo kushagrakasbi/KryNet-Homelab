@@ -213,7 +213,7 @@ brew install cloudflared
 
 A common misconception is that disabling public ingress breaks Let's Encrypt SSL certificates. 
 * **Caddy uses the DNS-01 Challenge:**
-  - Caddy on Agni connects outbound to the Cloudflare DNS API (`api.cloudflare.com`) using `CLOUDFLARE_API_TOKEN` and places a temporary TXT record `_acme-challenge.krynet.cc`.
+  - Caddy on Agni connects outbound to the Cloudflare DNS API (`api.cloudflare.com`) using `CLOUDFLARE_API_TOKEN` and places a temporary TXT record `_acme-challenge.lan.kkasbi.in`.
   - Let's Encrypt verifies the TXT record and issues the wildcard certificate `*.krynet.cc`.
   - **No inbound HTTP port 80 or public tunnel is needed for certificate issuance and auto-renewal.**
   - All services under `*.krynet.cc` maintain **100% valid, browser-trusted HTTPS certificates** on both LAN and Tailscale!
@@ -291,7 +291,7 @@ A common misconception is that disabling public ingress breaks Let's Encrypt SSL
 1. On Tailscale Admin ➔ **DNS Settings**:
    - Add Nameserver: `100.89.216.106` (Agni Tailscale IP) with Search Domain: `krynet.cc`.
 2. Connect to Tailscale on Mac or iPhone.
-3. Test browsing `https://photos.krynet.cc`, `https://media.krynet.cc`, and `https://ow.krynet.cc`.
+3. Test browsing `https://photos.lan.kkasbi.in`, `https://media.lan.kkasbi.in`, and `https://ow.lan.kkasbi.in`.
 4. Verify that:
    - Valid SSL is served.
    - Traffic connects directly over Tailscale WireGuard.
@@ -303,8 +303,8 @@ A common misconception is that disabling public ingress breaks Let's Encrypt SSL
    ssh agni "docker stop cloudflared-stack-cloudflared-1"
    ```
 2. Test access from all primary devices:
-   - On Home Wi-Fi: Browse `https://photos.krynet.cc` (resolves via AdGuard LAN).
-   - On Mobile / Cellular: Enable Tailscale ➔ Browse `https://photos.krynet.cc` (resolves via Tailnet).
+   - On Home Wi-Fi: Browse `https://photos.lan.kkasbi.in` (resolves via AdGuard LAN).
+   - On Mobile / Cellular: Enable Tailscale ➔ Browse `https://photos.lan.kkasbi.in` (resolves via Tailnet).
 3. Confirm that all services remain 100% accessible to you and your devices while being completely invisible to the public internet.
 4. Disable `cloudflared-stack.yml` in Portainer on Agni.
 

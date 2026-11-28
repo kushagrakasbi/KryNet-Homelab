@@ -1,0 +1,105 @@
+groups:
+  # =========================================================
+  # 1. AI WORKLOAD & GPU VRAM OOM PREVENTION (LEGION)
+  # =========================================================
+  - name: ai_and_gpu_alerts
+    rules:
+      - alert: LegionGPUVRAMNearOOM
+        expr: (nvidia_gpu_memory_used_bytes / nvidia_gpu_memory_total_bytes) * 100 > 92
+        for: 2m
+        labels:
+          severity: warning
+          node: legion
+        annotations:
+          summary: "Legion RTX 3060 VRAM is near capacity (>92%)"
+          description: "VRAM allocation on Legion has exceeded 92% ({{ $value | printf \"%.1f\" }}%). Risk of Out-Of-Memory (OOM) error during Ollama / Immich inference."
+
+      - alert: LegionGPUComputeSaturated
+        expr: nvidia_gpu_duty_cycle > 98
+        for: 20m
+        labels:
+          severity: info
+          node: legion
+        annotations:
+          summary: "Legion GPU Compute continuously saturated (>98%)"
+          description: "NVIDIA RTX 3060 GPU is running at 100% compute for over 20 minutes (active batch transcode or heavy inference)."
+
+  # =========================================================
+  # 2. THERMAL THROTTLING & HARDWARE HEALTH
+  # =========================================================
+  - name: thermal_and_hardware_alerts
+    rules:
+      - alert: LegionGPUHighTemperature
+        expr: nvidia_gpu_temperature_celsius > 78
+        for: 5m
+        labels:
+          severity: warning
+          node: legion
+        annotations:
+          summary: "Legion GPU Temperature High (>78°C)"
+          description: "RTX 3060 GPU temperature has remained at {{ $value }}°C for over 5 minutes. Check chassis airflow or fan profile."
+
+      - alert: LegionGPUCriticalTemperature
+        expr: nvidia_gpu_temperature_celsius > 85
+        for: 1m
+        labels:
+          severity: critical
+          node: legion
+        annotations:
+          summary: "Legion GPU Temperature Critical (>85°C)"
+          description: "CRITICAL: RTX 3060 GPU temperature reached {{ $value }}°C. Thermal throttling active; danger of automatic thermal shutdown."
+
+      - alert: HostHighCPU
+        expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 90
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Host CPU Usage > 90% on {{ $labels.instance }}"
+          description: "CPU load on {{ $labels.instance }} has exceeded 90% for 10 minutes (current: {{ $value | printf \"%.1f\" }}%)."
+
+      - alert: HostHighRAM
+        expr: (node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) / node_memory_MemTotal_bytes * 100 > 90
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Host Memory Usage > 90% on {{ $labels.instance }}"
+          description: "RAM usage on {{ $labels.instance }} is at {{ $value | printf \"%.1f\" }}%."
+
+  # =========================================================
+  # 3. PREDICTIVE STORAGE CAPACITY & GROWTH FORECASTING
+  # =========================================================
+  - name: storage_forecasting_alerts
+    rules:
+      - alert: DiskPredictedExhaustion7Days
+        expr: predict_linear(node_filesystem_free_bytes{mountpoint!~"/boot.*|/run.*|/var/lib/docker.*",fstype!~"tmpfs|fuse.*"}[1d], 7 * 86400) < 0
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Disk {{ $labels.mountpoint }} on {{ $labels.instance }} predicted to fill within 7 days"
+          description: "Based on current write trajectories over the past 24 hours, filesystem {{ $labels.mountpoint }} on {{ $labels.instance }} will run out of space within 7 days."
+
+      - alert: FilesystemCriticalSpace
+        expr: (node_filesystem_free_bytes{mountpoint!~"/boot.*|/run.*|/var/lib/docker.*",fstype!~"tmpfs|fuse.*"} / node_filesystem_size_bytes) * 100 < 10
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Filesystem {{ $labels.mountpoint }} on {{ $labels.instance }} has <10% free space"
+          description: "Filesystem free space is critical ({{ $value | printf \"%.1f\" }}% remaining)."
+
+  # =========================================================
+  # 4. CONTAINER HEALTH STATE MONITORING
+  # =========================================================
+  - name: container_health_alerts
+    rules:
+      - alert: DockerContainerUnhealthy
+        expr: container_health_status == 0
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Container {{ $labels.name }} is UNHEALTHY on {{ $labels.instance }}"
+          description: "Container health check probe for {{ $labels.name }} on {{ $labels.instance }} has failed."

@@ -6,9 +6,20 @@ services:
     environment:
       POSTGRES_DB: jellystat
       POSTGRES_USER: jellystat
-      POSTGRES_PASSWORD: ${JELLYSTAT_DB_PASSWORD}
+      POSTGRES_PASSWORD: ${JELLYSTAT_DB_PASSWORD:-jellystat_secure_password_2026}
     volumes:
       - /mnt/orion/apps-config/jellystat/db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     networks:
       - kry_net
 
@@ -23,11 +34,22 @@ services:
       - POSTGRES_PORT=5432
       - POSTGRES_DB=jellystat
       - POSTGRES_USER=jellystat
-      - POSTGRES_PASSWORD=${JELLYSTAT_DB_PASSWORD}
-      - JWT_SECRET=${JELLYSTAT_JWT_SECRET}
+      - POSTGRES_PASSWORD=${JELLYSTAT_DB_PASSWORD:-jellystat_secure_password_2026}
+      - JWT_SECRET=${JELLYSTAT_JWT_SECRET:-jellystat_jwt_secret_key_krynet_2026}
       - TZ=Asia/Kolkata
     ports:
       - "3005:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:3000/ || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     networks:
       - kry_net
       - traefik_proxy

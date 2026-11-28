@@ -1,17 +1,19 @@
-# 🌌 KryNet Homelab: 3-Node Distributed Private Cloud & AI Supercluster
+# 🌌 KryNet Homelab: 2-Node Private Cloud with GPU-Accelerated Services
 
 **Architected for Resilience | Powered by ZFS | Accelerated by CUDA | Managed by Agentic AI**
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Architecture-3--Node_Distributed_Cluster-blue?style=for-the-badge&logo=server" alt="Cluster Architecture"/>
-  <img src="https://img.shields.io/badge/TrueNAS_SCALE-Dragonfish_24.10-0078D7?style=for-the-badge&logo=truenas" alt="TrueNAS SCALE"/>
-  <img src="https://img.shields.io/badge/AI_Compute-NVIDIA_RTX_3060_CUDA-76B900?style=for-the-badge&logo=nvidia" alt="NVIDIA GPU"/>
-  <img src="https://img.shields.io/badge/Docker-45%2B_Containers-2496ED?style=for-the-badge&logo=docker" alt="Docker"/>
+  <img src="https://img.shields.io/badge/Architecture-2--Node_Cluster-blue?style=for-the-badge&logo=server" alt="Cluster Architecture"/>
+  <img src="https://img.shields.io/badge/TrueNAS_SCALE-25.04-0078D7?style=for-the-badge&logo=truenas" alt="TrueNAS SCALE"/>
+  <img src="https://img.shields.io/badge/GPU-NVIDIA_RTX_3060_CUDA-76B900?style=for-the-badge&logo=nvidia" alt="NVIDIA GPU"/>
+  <img src="https://img.shields.io/badge/Docker-60%2B_Containers-2496ED?style=for-the-badge&logo=docker" alt="Docker"/>
   <img src="https://img.shields.io/badge/Storage-12TB_Raw_ZFS_(Mirrored)-green?style=for-the-badge&logo=zfs" alt="Storage"/>
-  <img src="https://img.shields.io/badge/Control_Plane-Agentic_AI_(OpenCode_/_Antigravity)-8A2BE2?style=for-the-badge&logo=robot" alt="Agentic AI"/>
+  <img src="https://img.shields.io/badge/Control_Plane-Agentic_AI_(Claude_Code_/_OpenCode_/_Antigravity)-8A2BE2?style=for-the-badge&logo=robot" alt="Agentic AI"/>
 </p>
 
-A production-grade, distributed private cloud and local AI compute ecosystem serving a multi-user household. This repository documents the complete hardware, software, zero-trust networking, container architecture, and autonomous AI agent operations of a self-hosted infrastructure engineered to match commercial cloud reliability while ensuring 100% data sovereignty.
+A production-grade private cloud serving a multi-user household. This repository is a **sanitized public mirror** of the maintainer's private infrastructure repository: it documents the hardware, software, zero-trust networking, container architecture and the agentic-AI operating model. Secrets live only in Portainer stack environments and are never committed (stacks use `${VAR}` references).
+
+> **2026-11 consolidation:** the fleet went from three nodes to **two**. The third node (Agni) was retired when its boot SSD started failing, and its services moved to **Prime** (ingress, DNS, vault, monitoring) and **Legion** (Home Assistant, secondary DNS, GPU work). Its manual and stacks are kept as history, and [a plan](docs/plans/2026-11-AGNI-RETURN-PLAN.md) describes bringing it back after an SSD replacement.
 
 ---
 
@@ -19,93 +21,100 @@ A production-grade, distributed private cloud and local AI compute ecosystem ser
 
 | Document | Scope & Purpose |
 | :--- | :--- |
-| [**🔥 Agni Server Manual**](docs/AGNI-SERVER.md) | Ingress, Caddy Reverse Proxy, AdGuard DNS, Prometheus Master, Grafana, Vaultwarden |
-| [**🌟 Prime Server Manual**](docs/PRIME-SERVER.md) | TrueNAS SCALE Storage, 12TB ZFS Pools, Immich Core, Media Pipeline (*Arr), Jellystat |
-| [**⚡ Legion Server Manual**](docs/LEGION-SERVER.md) | AI & GPU Supernode, RTX 3060 CUDA, Ollama, LiteLLM Gateway, OpenWebUI, Tdarr Node |
-| [**🤖 AI Stack Architecture**](docs/AI-STACK.md) | Local LLM inference, remote Immich ML acceleration, and LiteLLM agent proxy |
-| [**🔒 Zero-Trust Networking**](docs/networking.md) | Tailscale mesh, Split-Horizon DNS, Cloudflare DNS-01 SSL, 0 open public ports |
+| [**🌟 Prime Server Manual**](docs/PRIME-SERVER.md) | The core node: TrueNAS SCALE, ZFS pools, Caddy ingress, AdGuard primary, Vaultwarden, monitoring, Immich, media pipeline |
+| [**⚡ Legion Server Manual**](docs/LEGION-SERVER.md) | Home Assistant + Matter, AdGuard secondary, RTX 3060 CUDA workloads (Immich ML, Frigate, Tdarr node, subgen) |
+| [**🔥 Agni Server Manual (retired)**](docs/AGNI-SERVER.md) | Historical manual of the retired third node; [return plan](docs/plans/2026-11-AGNI-RETURN-PLAN.md) |
+| [**🔒 Zero-Trust Networking**](docs/networking.md) | Tailscale mesh, DNS, Cloudflare DNS-01 SSL, 0 open public ports |
 | [**🌐 Network Speed & Backhaul Audit**](docs/2026-11-NETWORK-SPEED-AND-TOPOLOGY-AUDIT.md) | EasyMesh Gigabit Ethernet backhaul resolution & fleet throughput telemetry |
-| [**🎧 Audiobook Stack Architecture**](docs/plans/2026-11-AUDIOBOOK-ECOSYSTEM-AND-REORGANIZATION-PLAN.md) | Audiobookshelf, Chaptarr (.NET 10), and Libation Headless zero-touch sync |
-| [**📦 Full Service Matrix**](docs/services.md) | Comprehensive 45+ container catalog, port mappings, and health checks |
-| [**🚑 Operations Playbook**](docs/OPERATIONS-PLAYBOOK.md) | 3-2-1 backup verification, ZFS snapshots, and end-to-end database disaster recovery |
-| [**🤖 Agent Operating Guide**](AGENTS.md) | AI agent directives, skills portfolio, Portainer API tooling, and branching lifecycle |
-| [**🏗️ Redesign Blueprint**](docs/HOME-SERVER-REDESIGN.md) | Historical 3-node architectural overhaul and migration strategy |
-| [**📈 Execution Progress**](docs/REDESIGN-PROGRESS.md) | Completed migration milestones, task checklists, and verification log |
+| [**🎧 Audiobook Stack Architecture**](docs/plans/2026-11-AUDIOBOOK-ECOSYSTEM-AND-REORGANIZATION-PLAN.md) | Audiobookshelf, Chaptarr (.NET 10) and Libation Headless sync |
+| [**📦 Full Service Matrix**](docs/services.md) | Container catalog, port mappings and health checks |
+| [**🚑 Operations Playbook**](docs/OPERATIONS-PLAYBOOK.md) | Backup verification, ZFS snapshots and disaster recovery |
+| [**🤖 Agent Operating Guide**](AGENTS.md) | AI agent directives, skills portfolio, Portainer API tooling and branching lifecycle (`CLAUDE.md` imports it for Claude Code) |
+| [**🔁 Agent Handoff**](docs/handoff/HANDOFF.md) | Current state, traps ("readings that lied") and the resume prompt |
+| [**🤖 AI Stack (historical)**](docs/AI-STACK.md) | The removed local-LLM stack and the planned cloud-only gateway |
+| [**🏗️ Redesign Blueprint (historical)**](docs/HOME-SERVER-REDESIGN.md) | The earlier 3-node design that the 2026-11 consolidation superseded |
 
 ---
 
 ## 🗺️ Fleet Topology & Node Specialization
 
-KryNet decouples compute, storage, and networking across three dedicated physical nodes connected over high-speed Gigabit LAN and an encrypted Tailscale WireGuard mesh:
+Two physical nodes on a Gigabit LAN (~114 MB/s measured) and an encrypted Tailscale WireGuard mesh:
 
 ```
-┌─────────────────────────────────────────────────────────────────────────────────────────────────┐
-│                                    KRYNET 3-NODE CLUSTER TOPOLOGY                               │
-├───────────────────────────────┬─────────────────────────────────┬───────────────────────────────┤
-│ 🔥 AGNI (192.168.0.200)        │ 🌟 PRIME (192.168.0.100)        │ ⚡ LEGION (192.168.0.150)     │
-│ Ingress & Core Orchestration  │ ZFS Storage & Application Vault │ AI & GPU Compute Supernode    │
-├───────────────────────────────┼─────────────────────────────────┼───────────────────────────────┤
-│ • Ubuntu Server 24.04 LTS     │ • TrueNAS SCALE (Dragonfish)    │ • Ubuntu Server 26.04 LTS     │
-│ • Caddy Reverse Proxy (HTTPS) │ • ZFS Pools: orion & andromeda  │ • NVIDIA RTX 3060 6GB (CUDA)  │
-│ • AdGuard Home (Primary DNS)  │ • Immich Core (v3.1 VectorChord)│ • Ollama Engine (Qwen/DeepSeek│
-│ • Vaultwarden Password Vault  │ • Jellyfin Media Server (v12) │ • LiteLLM Gateway (:4000)     │
-│ • Home Assistant Automation   │ • *Arr & Chaptarr (.NET 10)   │ • OpenWebUI Interface (:3999) │
-│ • Prometheus Master DB        │ • Audiobookshelf & Libation   │ • Immich ML Remote Offload    │
-│ • Grafana Fleet Dashboards    │ • Gluetun Singapore VPN       │ • Tdarr GPU Transcode Worker  │
-│ • Gatus & Discord Alerting    │ • Autonomous VPN Watchdog     │ • NVIDIA GPU Metrics Exporter │
-│ • Portainer Server (Master)   │ • Jellystat & Paperless-ngx   │ • Portainer Agent Endpoint    │
-└───────────────────────────────┴─────────────────────────────────┴───────────────────────────────┘
+┌───────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                KRYNET 2-NODE CLUSTER TOPOLOGY                                 │
+├───────────────────────────────────────────────┬───────────────────────────────────────────────┤
+│ 🌟 PRIME (192.168.0.100)                       │ ⚡ LEGION (192.168.0.150)                      │
+│ Core: ingress, DNS, vault, monitoring, storage │ Smart home, secondary DNS and GPU compute     │
+├───────────────────────────────────────────────┼───────────────────────────────────────────────┤
+│ • TrueNAS SCALE 25.04                          │ • Ubuntu Server 26.04 LTS                     │
+│ • Caddy Reverse Proxy (wildcard TLS)           │ • Home Assistant + Matter + Alexa bridge      │
+│ • AdGuard Home PRIMARY DNS (sync origin)       │ • AdGuard Home SECONDARY DNS + sync           │
+│ • Vaultwarden Password Vault                   │ • NVIDIA RTX 3060 6GB (CUDA)                  │
+│ • Prometheus, Grafana, Gatus, Healthchecks     │ • Immich ML remote offload                    │
+│ • Gotify, Dozzle hub, Homepage, Copyparty      │ • Frigate NVR, subgen subtitles               │
+│ • Portainer Server (manages both nodes)        │ • Tdarr GPU transcode node                    │
+│ • ZFS pools: orion & andromeda                 │ • Tailscale, backup job, Portainer agent      │
+│ • Immich, Jellyfin, *Arr, Paperless-ngx        │ • NVIDIA GPU metrics exporter                 │
+│ • Gluetun VPN + autonomous VPN watchdog        │                                               │
+│ • Audiobookshelf, Libation, Tdarr server       │                                               │
+└───────────────────────────────────────────────┴───────────────────────────────────────────────┘
 ```
 
 ---
 
 ## 🖥️ Hardware Infrastructure Matrix
 
-| Node | Form Factor | CPU | RAM | Primary Storage | Secondary Storage | GPU / Accelerator |
+| Node | Form Factor | CPU | RAM | Primary Storage | Pool Storage | GPU / Accelerator |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **🔥 Agni** | Mini PC | Intel 12th Gen N100 (4C/4T) | 16GB DDR4 3200MHz | 512GB NVMe M.2 SSD | External NVMe Scratch | Intel UHD Graphics (QuickSync) |
-| **🌟 Prime** | Custom Tower | Intel Core i5 (4C/4T @ 3.8GHz) | 32GB DDR4 Non-ECC | 512GB NVMe (Boot/Apps) | 2x 6TB WD Red Plus (ZFS Mirror) | Intel HD Graphics 630 |
-| **⚡ Legion** | Laptop Server | Intel Core i7-12700H (14C/20T) | 16GB DDR5 4800MHz | 1TB Samsung 980 Pro NVMe | NFS Share from Prime (`/data`) | NVIDIA GeForce RTX 3060 6GB GDDR6 |
+| **🌟 Prime** | Custom Tower | Intel Core i3-10100F (4C/8T @ 3.6GHz) | 32GB DDR4 (non-ECC) | 500GB SATA SSD (boot, single) | `orion` 2×2TB WD Blue (ZFS mirror) + `andromeda` 2×4TB WD Red Plus (ZFS mirror) | NVIDIA GTX 1060 3GB |
+| **⚡ Legion** | Laptop Server | Intel Core i7-12700H (14C/20T) | 16GB DDR5 | 1TB NVMe | NFS share from Prime (`/data`) | NVIDIA GeForce RTX 3060 6GB GDDR6 |
+| **🔥 Agni** *(RETIRED 2026-11)* | Mini PC | Intel N150 (4C/4T) | 16GB DDR5 | 512GB NVMe (DRAM-less controller; failed) | — | Intel UHD (QuickSync) |
+
+Prime is a single point of failure for the core services (single boot SSD, non-ECC RAM, no UPS data link). That risk, and the open hardware-assurance items, are tracked in [`docs/handoff/HANDOFF.md`](docs/handoff/HANDOFF.md).
 
 ---
 
 ## 🤖 The Control Plane: Agentic AI Pair-Programming
 
-The entire 3-node cluster is managed, provisioned, debugged, and monitored via **Autonomous Agentic AI** running from a central development machine (MacBook Pro) communicating across nodes via passwordless ED25519 SSH and REST APIs.
+The cluster is managed, provisioned, debugged and monitored by **agentic AI** running from a central development machine, over passwordless ED25519 SSH and the Portainer REST API.
 
 ```
                   ┌──────────────────────────────────────────────────┐
                   │          👨‍💻 Central Developer Mac Control Plane   │
-                  │   (Antigravity CLI / OpenCode / Claude Code)     │
+                  │      (Claude Code / OpenCode / Antigravity)      │
                   └─────────┬───────────────────┬────────────────────┘
                             │                   │
                Passwordless │ SSH               │ Portainer REST API
                ED25519 Keys │                   │ (Token Authenticated)
                             ▼                   ▼
     ┌────────────────────────────────────────────────────────────────────────┐
-    │                       KRYNET 3-NODE CLUSTER                            │
-    │  🔥 Agni (192.168.0.200) ── 🌟 Prime (192.168.0.100) ── ⚡ Legion (.150)│
+    │                       KRYNET 2-NODE CLUSTER                            │
+    │        🌟 Prime (192.168.0.100) ──────── ⚡ Legion (192.168.0.150)       │
     └────────────────────────────────────────────────────────────────────────┘
 ```
 
-### 🧠 Key AI Management Highlights:
-1. **Zero Manual Compose Copy-Pasting:** AI agents interact directly with the cluster via [`scripts/portainer-helper.sh`](scripts/portainer-helper.sh) to query live environments, validate YAML syntax, and deploy/redeploy Portainer Stacks programmatically.
-2. **Autonomous Tooling & Skills (`.agents/skills/`):**
-   - 🏥 [**`fleet-health`**](.agents/skills/fleet-health/SKILL.md): 15-point automated cluster diagnostic health checks (containers, ZFS pools, GPU thermals, Tailscale, DNS, Gatus, backups, Gigabit backhaul, VPN tunnel, Audiobook stack).
-   - 🐳 [**`portainer-ops`**](.agents/skills/portainer-ops/SKILL.md): Multi-node stack deployment, rollback, and lifecycle management.
-   - 💾 [**`backup-dr`**](.agents/skills/backup-dr/SKILL.md): Automated 3-2-1 backup verification and database disaster recovery execution.
-   - 🔄 [**`caddy-proxy`**](.agents/skills/caddy-proxy/SKILL.md): Zero-downtime reverse proxy validation and hot reloading.
-   - 🏠 [**`homeassistant-ops`**](.agents/skills/homeassistant-ops/SKILL.md): Smart home integration lifecycle and automation management.
-   - 🌐 [**`krynet-fleet`**](.agents/skills/krynet-fleet/SKILL.md): Fleet-wide cross-node SSH and container orchestration.
-   - 🔁 [**`session-handoff`**](.agents/skills/session-handoff/SKILL.md): Agent handoff tracking and progress continuity.
-3. **Local Self-Hosted Agent Backends:** The local coding models driving terminal operations run directly on Legion's RTX 3060 (`qwen2.5-coder:7b` and `deepseek-r1:7b`) via the LiteLLM Gateway (`http://192.168.0.150:4000/v1`).
-4. **Branch-Per-Task & Conventional Commits:** All modifications across stacks, scripts, and documentation follow strict Git branch isolation and Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`).
+### 🧠 Key AI Management Highlights
+1. **No manual compose copy-pasting:** agents use [`scripts/portainer-helper.sh`](scripts/portainer-helper.sh) to query environments and deploy stacks. Docker on Prime needs `sudo`, so file writes and `exec` go through the Portainer Docker API with [`scripts/prime-put-file.sh`](scripts/prime-put-file.sh) and [`scripts/prime-exec.sh`](scripts/prime-exec.sh).
+2. **Skills (`.agents/skills/`)**, each validated against the live fleet:
+   - 🏥 [**`fleet-health`**](.agents/skills/fleet-health/SKILL.md): automated cluster diagnostics (containers, ZFS, GPU, Tailscale, DNS parity, stacks, Gatus, backups, backhaul).
+   - 🐳 [**`portainer-ops`**](.agents/skills/portainer-ops/SKILL.md): multi-node stack deployment, rollback and lifecycle.
+   - 💾 [**`backup-dr`**](.agents/skills/backup-dr/SKILL.md): 3-2-1 backup verification and disaster-recovery runbooks.
+   - 🔄 [**`caddy-proxy`**](.agents/skills/caddy-proxy/SKILL.md): validated, zero-downtime reverse-proxy reloads.
+   - 🏠 [**`homeassistant-ops`**](.agents/skills/homeassistant-ops/SKILL.md): smart-home operations and host-move lessons.
+   - 🌐 [**`krynet-fleet`**](.agents/skills/krynet-fleet/SKILL.md): fleet-wide SSH, service map and health checks.
+   - 🔁 [**`session-handoff`**](.agents/skills/session-handoff/SKILL.md): keeps the handoff docs current so any agent can take over.
+   - 📦 [**`personal-transfer`**](.agents/skills/personal-transfer/SKILL.md): moving work from a restricted laptop to the machine that pushes.
+3. **`CLAUDE.md` + `AGENTS.md`:** `AGENTS.md` is the single source of truth for fleet rules; the root [`CLAUDE.md`](CLAUDE.md) imports it for Claude Code. Run `scripts/link-skills.sh` once so Claude Code discovers the skills.
+4. **Validators:** [`scripts/fleet-validate.sh`](scripts/fleet-validate.sh) (read-only health), [`scripts/drift-check.sh`](scripts/drift-check.sh) (repo vs live), [`scripts/check-docs.py`](scripts/check-docs.py) (links, skill frontmatter, repo paths).
+5. **Branch-per-task & Conventional Commits** for every change to stacks, scripts and docs, with a "readings that lied" log ([`docs/handoff/TRAPS.md`](docs/handoff/TRAPS.md)) so agents stop repeating the same misdiagnoses.
+6. **No local LLM anymore:** the local Ollama/LiteLLM/OpenWebUI stack was removed in the consolidation (archived at `stacks/Archive/legion/`); a cloud-only LiteLLM gateway on Prime is the planned last phase.
 
 ---
 
-## 🔒 Zero-Trust Networking & Split-Horizon DNS
+## 🔒 Zero-Trust Networking & DNS
 
-KryNet enforces a strict **Zero Open WAN Ports** security posture. No ports are forwarded on the router firewall.
+KryNet enforces a strict **Zero Open WAN Ports** posture: no ports are forwarded and there is no public ingress. Off-LAN access is Tailscale only.
 
 ```
                       ┌─────────────────────────────────────────┐
@@ -116,23 +125,25 @@ KryNet enforces a strict **Zero Open WAN Ports** security posture. No ports are 
                         │                                     │
            ┌────────────▼────────────┐           ┌────────────▼────────────┐
            │   Tailscale WireGuard   │           │    Local LAN Ingress    │
-           │   Encrypted Mesh VPN    │           │  (Home WiFi / Ethernet) │
+           │  Mesh VPN + subnet route│           │  (Home WiFi / Ethernet) │
            └────────────┬────────────┘           └────────────┬────────────┘
                         │                                     │
                         └──────────────────┬──────────────────┘
                                            ▼
                       ┌─────────────────────────────────────────┐
-                      │    Split-Horizon DNS (AdGuard Home)     │
-                      │       *.krynet.cc ➔ 192.168.0.200       │
+                      │   AdGuard Home (Prime primary, Legion   │
+                      │   secondary): *.krynet.cc, *.kkasbi.in, │
+                      │   *.lan.kkasbi.in ➔ 192.168.0.100       │
                       └────────────────────┬────────────────────┘
                                            ▼
                       ┌─────────────────────────────────────────┐
-                      │  Agni Caddy Ingress (Wildcard SSL TLS)  │
+                      │  Prime Caddy Ingress (wildcard SSL TLS) │
                       └─────────────────────────────────────────┘
 ```
 
-* **Tailscale MagicDNS Nameserver Integration:** Devices outside the home connect via Tailscale. MagicDNS directs `*.krynet.cc` queries directly to Agni (`100.89.216.106`), providing seamless remote access from mobile devices even through restrictive mobile carrier CGNAT.
-* **Automated Cloudflare DNS-01 SSL:** Caddy on Agni acquires and renews wildcard Let's Encrypt SSL certificates (`*.krynet.cc`) via outbound Cloudflare DNS API challenges without requiring public HTTP ingress.
+* **DNS:** the router hands out Prime (primary) and Legion (secondary). Both AdGuards rewrite the three domains to Prime's **LAN** IP (never a Tailscale IP, which LAN devices without Tailscale could not reach). Legion's AdGuard is synced from Prime every 10 minutes, and parity is a health check.
+* **Tailscale split DNS:** `kkasbi.in`, `lan.kkasbi.in` and `krynet.cc` resolve through Prime's tailnet address; Prime advertises `192.168.0.0/24` as a subnet route, so remote devices use the same URLs as at home.
+* **Automated Cloudflare DNS-01 SSL:** Caddy on Prime acquires and renews wildcard Let's Encrypt certificates for all three domains through outbound Cloudflare DNS API challenges, with no public HTTP ingress.
 
 ---
 
@@ -140,44 +151,39 @@ KryNet enforces a strict **Zero Open WAN Ports** security posture. No ports are 
 
 | Category | Service | Node | Port | Ingress URL | Purpose |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Ingress & DNS** | **Caddy** | Agni | 80/443 | `*.krynet.cc` | Ingress Reverse Proxy & Wildcard TLS |
-| | **AdGuard Home (Primary)** | Agni | 53/7000 | `adguard2.krynet.cc` | DNS Filtering & Split-Horizon Rewrites |
-| | **AdGuard Home (Replica)** | Prime | 53/7000 | `adguard.krynet.cc` | Secondary Redundant DNS Server |
-| | **AdGuard Home Sync** | Agni | 8082 | `adsync.krynet.cc` | Automatic Bi-directional DNS Sync |
-| **AI & Compute** | **Ollama (CUDA)** | Legion | 11434 | N/A (Internal) | Local LLM Engine (Qwen / DeepSeek) |
-| | **LiteLLM Gateway** | Legion | 4000 | `litellm.krynet.cc` | Universal OpenAI-Compatible API Proxy |
-| | **OpenWebUI** | Legion | 3999 | `ow.krynet.cc` | Feature-Rich AI Chat & Agent Canvas |
-| | **Immich ML Node** | Legion | 3003 | N/A (Worker) | Remote CUDA Image Embedding & Facial Recognition |
-| | **Tdarr Transcode Node** | Legion | N/A | N/A (Worker) | Hardware NVENC Video Transcoding Worker |
-| **Media & Photos** | **Immich Server (v3.1)** | Prime | 2283 | `photos.krynet.cc` | High-Performance Self-Hosted Photo Management |
-| | **PostgreSQL VectorChord** | Prime | 5432 | N/A (Internal) | 260K+ CLIP & Face Vector Index DB |
-| | **Jellyfin** | Prime | 8096 | `media.krynet.cc` | 4K HDR Media Streaming Server |
-| | **Jellystat** | Prime | 3005 | `jellystat.krynet.cc` | Jellyfin Viewing History & Analytics |
-| | **Audiobookshelf** | Prime | 13378 | `abs.krynet.cc` | Audiobooks & Podcasts Streaming |
-| | **Libation Headless** | Prime | N/A (Internal) | N/A | Automated Audible Library Sync & Decryption |
-| **Automation** | **Chaptarr** | Prime | 8789 | `chaptarr.krynet.cc` | Modern .NET 10 Audiobook PVR & Arr Sync |
-| | **Sonarr** | Prime | 8989 | `sonarr.krynet.cc` | TV Series Management & Auto-Downloads |
-| | **Radarr** | Prime | 7878 | `radarr.krynet.cc` | Movie Library Management & Auto-Downloads |
-| | **Prowlarr** | Prime | 9696 | `indexer.krynet.cc` | Indexer Aggregator & Arr Sync |
-| | **Bazarr** | Prime | 6767 | `bazarr.krynet.cc` | Automated Subtitle Downloader |
-| | **Jellyseerr** | Prime | 5055 | `request.krynet.cc` | Media Discovery & Request Management |
-| | **Gluetun VPN** | Prime | 8080/5055 | N/A (Gateway) | Surfshark Singapore WireGuard Kill-Switch Gateway |
-| | **VPN Watchdog** | Prime | N/A (Daemon) | N/A | Autonomous VPN Auto-Healing & Cascading Restarter |
-| | **qBittorrent** | Prime | 8080 | `qbit.krynet.cc` | Torrent Client (Isolated through VPN) |
-| | **SABnzbd** | Prime | 8085 | `nzb.krynet.cc` | Usenet Downloader |
-| **Productivity** | **Vaultwarden** | Agni | 8222 | `vault.krynet.cc` | Bitwarden-Compatible Password Vault (Signups Disabled) |
-| | **Home Assistant** | Agni | 8123 | `ha.krynet.cc` | Smart Home IoT Automation Hub |
-| | **Paperless-ngx** | Prime | 8089 | `paperless.krynet.cc` | Automated Document Archiving & OCR |
-| | **FreshRSS** | Prime | 8086 | `rss.krynet.cc` | Self-Hosted RSS Feed Aggregator |
-| | **Copyparty** | Agni | 3923 | `file.krynet.cc` | Resilient Web-Based File Server |
-| **Observability** | **Prometheus Master** | Agni | 9090 | `prom.krynet.cc` | Central Time-Series Metrics Database |
-| | **Grafana** | Agni | 3000 | `grafana.krynet.cc` | Production Fleet & GPU Dashboards |
-| | **Gatus** | Agni | 3001 | `status.krynet.cc` | 45+ Service Probes & Discord/Gotify Alerts |
-| | **Healthchecks** | Agni | 8000 | `hc.krynet.cc` | 12-Hour Backup Cron Dead-Man's Switch |
-| | **Gotify** | Agni | 8089 | `notify.krynet.cc` | Push Notifications for Android / iOS |
-| | **NVIDIA GPU Exporter** | Legion | 9835 | N/A (Prometheus) | Real-time RTX 3060 Thermals & VRAM Metrics |
-| | **Homepage** | Agni | 3075 | `home.krynet.cc` | Master Unified Dashboard (Jellyfin v2 Widget) |
-| | **Homarr** | Prime | 7575 | `dash.krynet.cc` | Secondary Lightweight LAN Dashboard |
+| **Ingress & DNS** | **Caddy** | Prime | 80/443 | `*.krynet.cc` | Ingress reverse proxy & wildcard TLS |
+| | **AdGuard Home (Primary)** | Prime | 53/7000 | `adguard.krynet.cc` | DNS filtering & rewrites (sync origin) |
+| | **AdGuard Home (Secondary)** | Legion | 53/7000 | `adguard2.krynet.cc` | Redundant DNS, synced from Prime |
+| | **AdGuard Home Sync** | Legion | 8082 | `adsync.krynet.cc` | Config sync Prime → Legion |
+| **Smart Home** | **Home Assistant** | Legion | 8123 | `ha.krynet.cc` | Smart-home automation hub (+ Alexa bridge on :8080) |
+| | **Matter Server** | Legion | 5580 | N/A (Internal) | Matter controller for Home Assistant |
+| | **Frigate** | Legion | 5000 | N/A (Internal) | NVR with GPU detectors (cameras paused) |
+| **GPU & Compute** | **Immich ML Node** | Legion | 3003 | N/A (Worker) | Remote CUDA embeddings & face recognition |
+| | **Tdarr Transcode Node** | Legion | N/A | N/A (Worker) | NVENC video transcoding worker (pinned to the server version) |
+| | **subgen** | Legion | 9000 | `subgen.krynet.cc` | Whisper subtitle generation |
+| **Media & Photos** | **Immich Server** | Prime | 2283 | `photos.krynet.cc` | Photo management |
+| | **Jellyfin** | Prime | 8096 | `media.krynet.cc` | Media streaming |
+| | **Jellystat** | Prime | 3005 | `jellystat.krynet.cc` | Jellyfin viewing analytics |
+| | **Audiobookshelf** | Prime | 13378 | `abs.krynet.cc` | Audiobooks & podcasts |
+| | **Libation Headless** | Prime | N/A (Internal) | N/A | Automated Audible library sync |
+| **Automation** | **Chaptarr** | Prime | 8789 | `chaptarr.krynet.cc` | Audiobook PVR & *Arr sync |
+| | **Sonarr / Radarr / Prowlarr / Bazarr** | Prime | 8989 / 7878 / 9696 / 6767 | `sonarr.` / `radarr.` / `indexer.` / `bazarr.krynet.cc` | TV, movies, indexers, subtitles |
+| | **Seerr** | Prime | 5055 | `request.krynet.cc` | Media discovery & requests |
+| | **Gluetun VPN** + **VPN Watchdog** | Prime | N/A | N/A (Gateway) | WireGuard kill-switch gateway with autonomous auto-healing |
+| | **qBittorrent / SABnzbd** | Prime | 8080 / 8085 | `qb.` / `nzb.krynet.cc` | Download clients (through the VPN) |
+| **Productivity** | **Vaultwarden** | Prime | 8222 | `vault.krynet.cc` | Bitwarden-compatible password vault (signups disabled) |
+| | **Paperless-ngx** | Prime | 8089 | `docs.krynet.cc` | Document archiving & OCR |
+| | **FreshRSS** | Prime | 8086 | `rss.krynet.cc` | RSS aggregator |
+| | **Copyparty** | Prime | 3923 | `file.krynet.cc` | Web file server |
+| **Observability** | **Prometheus** | Prime | 9090 | `prom.krynet.cc` | Metrics database (TSDB on the `andromeda` pool) |
+| | **Grafana** | Prime | 3000 | `grafana.krynet.cc` | Fleet & GPU dashboards |
+| | **Gatus** | Prime | 3001 | `status.krynet.cc` | Service probes & alerts |
+| | **Healthchecks** | Prime | 8000 | `hc.krynet.cc` | Dead-man's switch for the 12-hour backup jobs |
+| | **Gotify** | Prime | 8091 | `notify.krynet.cc` | Push notifications |
+| | **Dozzle** | Prime | 8088 | `logs.krynet.cc` | Log viewer (hub + Legion agent) |
+| | **NVIDIA GPU Exporter** | Legion | 9835 | N/A (Prometheus) | RTX 3060 thermals & VRAM metrics |
+| | **Homepage** | Prime | 3075 | `home.krynet.cc` | Unified dashboard |
+| **Platform** | **Portainer Server** | Prime | 9443 | `portainer.krynet.cc` | Single control plane: endpoint 2 = Prime, endpoint 12 = Legion |
 
 ---
 
@@ -185,60 +191,57 @@ KryNet enforces a strict **Zero Open WAN Ports** security posture. No ports are 
 
 ```
 ┌───────────────────┬───────────────────────────────┬────────────────────────────────────────┐
-│ Node / Target     │ Layer 1: Local ZFS Snapshots  │ Layer 2: Encrypted pCloud Cloud Backup │
-├───────────────────┼───────────────────────────────┼────────────────────────────────────────┤
-│ **🔥 Agni**       │ Host Ext4 Local Data          │ 🟢 `pcloud:Backups/Krynet-Agni` (12h)   │
-│ (`.200`)          │                               │ (Caddy, Vaultwarden, HA, Healthchecks) │
+│ Node / Target     │ Layer 1: Local Snapshots      │ Layer 2: Encrypted pCloud Cloud Backup │
 ├───────────────────┼───────────────────────────────┼────────────────────────────────────────┤
 │ **🌟 Prime**      │ 🟢 `orion/apps-config`        │ 🟢 `pcloud:Backups/Krynet-Prime` (12h)  │
-│ (`.100`)          │ • Hourly (keep 3d)            │ • `/Configs` (Apps configs)            │
+│ (`.100`)          │ • Hourly (keep 3d)            │ • `/Configs` (app configs)             │
 │                   │ • Daily (keep 14d)            │ • `/Apps` (Immich DB dumps, Paperless) │
-│                   │ 🟢 `andromeda/apps`           │                                        │
-│                   │ • Daily 02:00 (keep 14d)      │                                        │
-│                   │ 🟢 `andromeda/media`          │                                        │
-│                   │ • Weekly Sun 03:00 (keep 30d) │                                        │
+│                   │ 🟢 `andromeda/apps`           │ • Vaultwarden: atomic SQLite snapshot  │
+│                   │ • Daily 02:00 (keep 14d)      │   (daily cron, 14-day prune)           │
 ├───────────────────┼───────────────────────────────┼────────────────────────────────────────┤
-│ **⚡ Legion**      │ Host Ext4 NVMe Local Data     │ 🟢 `pcloud:Backups/Krynet-Legion` (12h) │
-│ (`.150`)          │                               │ (OpenWebUI history, LiteLLM, Tdarr)    │
+│ **⚡ Legion**      │ Home Assistant native backups │ 🟢 `pcloud:Backups/Krynet-Legion` (12h) │
+│ (`.150`)          │ (daily, keep 7)               │ (HA config + backups, AdGuard, Frigate;│
+│                   │                               │  the live recorder DB is excluded)     │
 └───────────────────┴───────────────────────────────┴────────────────────────────────────────┘
 ```
+
+Backups are monitored by Healthchecks dead-man's switches: a job that stops pinging raises an alert. **A backup is a hypothesis until it has been restored:** see the `backup-dr` skill, and note the "silent zeros" entry in [`docs/handoff/TRAPS.md`](docs/handoff/TRAPS.md) (a failing SSD returned zero-filled files without any error: always zero-check an extraction).
 
 ---
 
 ## 🚀 Quickstart: Reproducing & Deploying This Cluster
 
 ### 1. Prerequisites
-* **Operating Systems:** Ubuntu Server 24.04/26.04 LTS (Agni/Legion), TrueNAS SCALE Dragonfish (Prime).
-* **Software:** Docker 26+, Docker Compose v2, NVIDIA Container Toolkit (for CUDA compute), Tailscale.
-* **Network:** Static local LAN IPs (`192.168.0.x`) and Tailscale mesh network configured.
+* **Operating systems:** Ubuntu Server 24.04/26.04 LTS (Legion), TrueNAS SCALE (Prime).
+* **Software:** Docker 26+, Docker Compose v2, NVIDIA Container Toolkit (for CUDA workloads), Tailscale, Portainer.
+* **Network:** static LAN IPs (`192.168.0.x`) and a Tailscale mesh.
 
-### 2. Setup Environment Files
+### 2. Provide secrets (never in git)
+Stacks reference `${VAR}` names; supply the values as the **Portainer stack environment**. Templates are in `stacks/prime/.env.example` and `stacks/legion/.env.example`; `.env*` files are git-ignored.
+
 ```bash
-# Clone the repository
 git clone https://github.com/kushagrakasbi/KryNet-Homelab.git && cd KryNet-Homelab
-
-# Configure environment variables from templates
-cp stacks/agni/.env.example stacks/agni/.env
-cp stacks/prime/.env.example stacks/prime/.env
+cp stacks/prime/.env.example stacks/prime/.env      # fill in locally, never commit
 cp stacks/legion/.env.example stacks/legion/.env
 ```
 
-### 3. Deploy Stacks via Portainer API Tooling
+### 3. Deploy stacks via the Portainer API tooling
 ```bash
-# Save your Portainer API tokens
-mkdir -p ~/.portainer
-echo "your_agni_token" > ~/.portainer/agni_token
-echo "your_prime_token" > ~/.portainer/prime_token
+# One Portainer manages both nodes; keep the token outside the repo
+mkdir -p ~/.portainer && printf '%s' "$YOUR_PRIME_PORTAINER_TOKEN" > ~/.portainer/prime_token && chmod 600 ~/.portainer/prime_token
 
-# Deploy Ingress on Agni
-./scripts/portainer-helper.sh deploy agni caddy-stack stacks/agni/caddy-stack.yml
+# Core services on Prime
+./scripts/portainer-helper.sh deploy prime caddy-stack stacks/prime/caddy-stack.yml stacks/prime/.env
+./scripts/portainer-helper.sh deploy prime vaultwarden-stack stacks/prime/vaultwarden-stack.yml stacks/prime/.env
+./scripts/portainer-helper.sh deploy prime media-stack stacks/prime/media-stack.yml stacks/prime/.env
 
-# Deploy Storage & Media on Prime
-./scripts/portainer-helper.sh deploy prime immich stacks/prime/immich.yml
-./scripts/portainer-helper.sh deploy prime media-stack stacks/prime/media-stack.yml
+# Smart home, secondary DNS and GPU workloads on Legion
+./scripts/portainer-helper.sh deploy legion homeassistant stacks/legion/homeassistant.yml
+./scripts/portainer-helper.sh deploy legion adguard-stack stacks/legion/adguard-stack.yml stacks/legion/.env
 
-# Deploy AI Compute on Legion
-./scripts/portainer-helper.sh deploy legion ai-stack stacks/legion/ai-stack.yml
+# Verify
+scripts/fleet-validate.sh      # read-only health check (exit 0 = healthy)
+scripts/drift-check.sh         # repo vs live stack/config drift (exit 0 = none)
 ```
 
 ---
@@ -247,46 +250,35 @@ echo "your_prime_token" > ~/.portainer/prime_token
 
 ```
 .
-├── .agents/                    # Agentic AI capabilities & skills
-│   └── skills/
-│       ├── fleet-health/       # 15-point cluster diagnostic health & backhaul telemetry
-│       ├── portainer-ops/      # Programmatic stack deployment engine
-│       ├── backup-dr/          # 3-2-1 backup verification & DR runbooks
-│       ├── caddy-proxy/        # Zero-downtime reverse proxy reload skill
-│       ├── homeassistant-ops/  # Smart home IoT lifecycle management
-│       ├── krynet-fleet/       # Fleet-wide multi-node orchestration
-│       └── session-handoff/    # Autonomous handoff & state tracking
+├── .agents/skills/             # Agentic AI skills (8): fleet-health, portainer-ops, backup-dr, caddy-proxy,
+│                               #   homeassistant-ops, krynet-fleet, session-handoff, personal-transfer
 ├── config/                     # Configuration sources of truth
 │   ├── caddy/                  # Caddyfile reverse proxy rules & wildcard routing
-│   ├── gatus/                  # 45+ service health probe definitions & alerts
-│   ├── prometheus/             # Multi-node Prometheus scrape configuration
+│   ├── gatus/                  # Service health probe definitions & alerts
+│   ├── prometheus/             # Scrape configuration and fleet alert rules
 │   ├── grafana/                # Auto-provisioned datasources & dashboard JSONs
-│   ├── homepage/               # Unified dashboard configuration (services.yaml)
-│   ├── litellm/                # AI model routing gateway rules
+│   ├── homepage/               # Unified dashboard configuration
+│   ├── adguard-sync/           # AdGuard sync (credentials come from env)
+│   ├── litellm/                # Gateway rules for the planned cloud-only LiteLLM
 │   └── vpn-watchdog/           # Gluetun health checking & auto-healing script
-├── docs/                       # Comprehensive documentation suite
-│   ├── AGNI-SERVER.md          # Agni node operations manual
-│   ├── PRIME-SERVER.md         # Prime node & ZFS storage manual
-│   ├── LEGION-SERVER.md        # Legion AI GPU node manual
-│   ├── AI-STACK.md             # Local LLM & Immich ML architecture
-│   ├── networking.md           # Zero-trust networking & DNS deep dive
-│   ├── services.md             # Complete service catalog and port reference
-│   ├── OPERATIONS-PLAYBOOK.md  # Disaster recovery runbooks & maintenance procedures
-│   ├── 2026-11-NETWORK-SPEED-AND-TOPOLOGY-AUDIT.md # EasyMesh Gigabit backhaul audit
-│   ├── handoff/                # Agent state, handoff, and progress logs
-│   └── plans/                  # Architectural roadmap & enhancement documents
-├── scripts/                    # Autonomous Agent API Tooling
-│   ├── fleet-validate.sh       # Comprehensive whole-fleet health & backhaul validator
-│   ├── audiobook-validate.py   # Audiobook library structure & ASIN validator
-│   ├── portainer-helper.sh     # Programmatic Portainer API CLI
-│   ├── tailscale-helper.sh     # Tailnet status & auth key generator
-│   └── cloudflare-helper.sh    # DNS records and tunnel querying
-├── stacks/                     # Declarative Docker Compose Stacks
-│   ├── agni/                   # Ingress, DNS, Vaultwarden, Monitoring stacks
-│   ├── prime/                  # Storage, Immich, Media (*Arr/Chaptarr), Audiobookshelf, VPN Watchdog
-│   └── legion/                 # CUDA AI, Immich ML, Tdarr, Sensors stacks
-├── AGENTS.md                   # AI Agent operating directives & cluster safety rules
-└── opencode.json               # OpenCode CLI autonomous agent configuration
+├── docs/                       # Documentation suite
+│   ├── PRIME-SERVER.md  LEGION-SERVER.md  AGNI-SERVER.md (retired)
+│   ├── networking.md  services.md  OPERATIONS-PLAYBOOK.md  NETWORKING-QUICKREF.md
+│   ├── 2026-11-NETWORK-SPEED-AND-TOPOLOGY-AUDIT.md
+│   ├── handoff/                # Agent state, handoff, traps and progress log
+│   └── plans/                  # Roadmaps, the audiobook plan and the Agni return plan
+├── scripts/                    # Agent API tooling & validators
+│   ├── fleet-validate.sh  drift-check.sh  check-docs.py     # health, drift, docs/skills validators
+│   ├── portainer-helper.sh  prime-exec.sh  prime-put-file.sh # Portainer API deploy / exec / file-put
+│   ├── ha-helper.sh  ha-baseline.sh  ha-ws.py  tuya-discover.py
+│   └── tailscale-helper.sh  cloudflare-helper.sh  link-skills.sh  audiobook-validate.py
+├── stacks/                     # Declarative Docker Compose stacks
+│   ├── prime/                  # Core, storage, media, monitoring (Portainer endpoint 2)
+│   ├── legion/                 # Home Assistant, AdGuard secondary, GPU workloads (endpoint 12)
+│   └── Archive/                # Retired stacks, incl. agni-2026-11-28/ and the old local AI stack
+├── AGENTS.md                   # AI agent operating directives & cluster safety rules
+├── CLAUDE.md                   # Claude Code entry point (imports AGENTS.md)
+└── opencode.json               # OpenCode CLI configuration
 ```
 
 ---

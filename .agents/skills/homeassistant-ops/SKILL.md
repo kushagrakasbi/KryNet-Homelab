@@ -1,11 +1,11 @@
 ---
 name: homeassistant-ops
-description: Programmatic Home Assistant fleet operations, entity telemetry, service execution, device onboarding, and zero-downtime YAML validation on Agni (192.168.0.200). Use whenever inspecting smart home state, executing automations, or adding/modifying devices, templates, and dashboards.
+description: Programmatic Home Assistant fleet operations, entity telemetry, service execution, device onboarding, and zero-downtime YAML validation on Legion (192.168.0.150). Use whenever inspecting smart home state, executing automations, or adding/modifying devices, templates, and dashboards.
 ---
 
 # 🏡 KryNet Home Assistant Operations Skill
 
-This skill provides comprehensive operational guidelines, CLI tools, configuration patterns, and device onboarding runbooks for managing the **Home Assistant** instance on **🔥 Agni** (`192.168.0.200`).
+This skill provides comprehensive operational guidelines, CLI tools, configuration patterns, and device onboarding runbooks for managing the **Home Assistant** instance on **⚡ Legion** (`192.168.0.150`; it ran on Agni until 2026-11-28).
 
 ## ✍️ Writing or changing an automation → read this first
 
@@ -52,10 +52,10 @@ Reverse check: `grep -l "<changed-file>" .agents/skills/*/SKILL.md`
 
 | Resource | Target | Path / Protocol |
 | :--- | :--- | :--- |
-| **Ingress Proxy** | `https://ha.lan.kkasbi.in` | Caddy reverse proxy on Agni (:8123) |
-| **Direct Local LAN** | `http://192.168.0.200:8123` | Direct HTTP access |
-| **Config Base Path** | `/home/agni/apps/docker/ha/config` | Mounted into container at `/config` |
-| **WebRTC Stream Proxy** | `http://192.168.0.200:1984` / `:8555` | `go2rtc` stream engine |
+| **Ingress Proxy** | `https://ha.lan.kkasbi.in` | Caddy reverse proxy on Prime → Legion (:8123) |
+| **Direct Local LAN** | `http://192.168.0.150:8123` | Direct HTTP access |
+| **Config Base Path** | `/home/legion/apps/docker/ha/config` (on Legion) | Mounted into container at `/config` |
+| **WebRTC Stream Proxy** | `http://192.168.0.150:1984` / `:8555` | `go2rtc` stream engine |
 | **Repository Config Source** | `config/ha/` | Tracked in `home-server` Git repo |
 
 ---
@@ -145,11 +145,11 @@ When the user requests adding new smart home hardware, follow these standardized
 2. Core `wiz` integration discovers the bulb over local UDP port 38899.
 3. Add bulb entity to `adaptive_lighting:` in `config/ha/configuration.yaml` to include it in circadian daylight cycles.
 4. Add virtual energy metering under `powercalc: sensors:` in `config/ha/configuration.yaml`.
-5. Sync config to Agni and reload.
+5. Sync config to Legion and reload.
 
 ### 3. Adding New PTZ RTSP Cameras
 1. Assign static DHCP reservation in Archer BE400 router.
-2. In `config/ha/go2rtc.yaml` on Agni, define primary 1080p stream (`/stream1`):
+2. In `config/ha/go2rtc.yaml` on Legion, define primary 1080p stream (`/stream1`):
    ```yaml
    streams:
      new_camera:
@@ -162,7 +162,7 @@ When the user requests adding new smart home hardware, follow these standardized
 ---
 
 ## 🛡️ Critical Architectural Rules for Home Assistant
-1. **Never commit raw passwords to Git:** Reference passwords via `secrets.yaml` on Agni or environment variables.
+1. **Never commit raw passwords to Git:** Reference passwords via `secrets.yaml` on Legion or environment variables.
 2. **Never add deprecated `http:` block in `configuration.yaml`:** Reverse proxy trusted proxies are maintained in `.storage/http`.
 3. **Always use modern `powercalc.sensors` syntax:** Do NOT declare powercalc sensors under `sensor: - platform: powercalc`.
 4. **Preserve User Dashboards:** The dedicated dashboard for agent enhancements is **`KryNet Hub`** (`/krynet-hub` / `config/ha/dashboards/krynet-hub.yaml`). Do NOT overwrite the user's manual `lovelace.dashboard_main`.
@@ -173,15 +173,25 @@ When the user requests adding new smart home hardware, follow these standardized
    - Set `standby_power: 0` for smart bulbs in Powercalc so physically unpowered bulbs contribute 0W.
 6. **Disaster Recovery & Snapshots:**
    - Run `./scripts/ha-helper.sh backup` before making large architectural modifications.
-   - Verified snapshots are saved as portable `.tar.gz` archives in `/home/agni/apps/docker/ha/backups/`.
-   - Restoration procedures are detailed in [`docs/HOME-ASSISTANT-DISASTER-RECOVERY-AND-MIGRATION-RUNBOOK.md`](../../../docs/HOME-ASSISTANT-DISASTER-RECOVERY-AND-MIGRATION-RUNBOOK.md).
+   - Verified snapshots are saved as portable `.tar.gz` archives in `/home/legion/apps/docker/ha/backups/` (HA's own automatic backups, daily, keep 7, are in `…/ha/config/backups/` and are what `backup-legion` uploads; the live recorder DB is excluded from the off-site copy).
+   - Restoration procedures are detailed in docs/HOME-ASSISTANT-DISASTER-RECOVERY-AND-MIGRATION-RUNBOOK.md.
 7. **Always validate before reloading:** Run `./scripts/ha-helper.sh validate` before triggering `./scripts/ha-helper.sh reload`.
 8. **Target LABELS, never entity lists** in any automation that switches several things —
    `target: {label_id: night_off}`. An entity list goes stale silently; a label makes an omitted
    device visible. And delete a label when its last consumer goes: `away_off` was retired this
-   way. Contract: [`docs/SMART-HOME-DEVICE-INVENTORY.md`](../../../docs/SMART-HOME-DEVICE-INVENTORY.md) §4.
+   way. Contract: docs/SMART-HOME-DEVICE-INVENTORY.md §4.
 9. **Never switch anything `protected`** — alert instead. The schedules cannot reach a server
    because they target different labels; keep that structural guarantee intact.
 10. **If you cut loads at night, write the restore in the same change.** Seven were cut at 23:30
    and only two restored, so five latched off for weeks. Asymmetry is the commonest defect here.
-11. **Reference Documentation:** Read [`docs/HOME-ASSISTANT-DEVICE-RESILIENCE-GUIDE.md`](../../../docs/HOME-ASSISTANT-DEVICE-RESILIENCE-GUIDE.md) for full architectural patterns across Tapo, WiZ, Tuya, and Amazon Echo.
+11. **Reference Documentation:** Read docs/HOME-ASSISTANT-DEVICE-RESILIENCE-GUIDE.md for full architectural patterns across Tapo, WiZ, Tuya, and Amazon Echo.
+
+## 🪤 After a host move (learned 2026-11-28)
+- **Tuya LAN devices need a broadcast before a new host can ARP them.** After HA moved to Legion, two strips stayed `unavailable`
+  (tuya_local error 901, "No route to host" from every machine) until `scripts/tuya-discover.py` ran on the new host; HA recovered within ~60 s.
+- **Capture a baseline before and after any move** with `scripts/ha-baseline.sh <host:port> <dir>` (entities, unavailable list, automations,
+  `protected` members, hue count) and diff the two.
+- **`homeassistant.stop` through the API** is the clean way to stop a host whose Docker CLI is broken; verify from another machine that
+  `:8123` and `:8080` stay refused.
+- HA's websocket API (`config/entity_registry/update`, `backup/config/update`, …) can be driven from inside the container
+  (`docker exec -i homeassistant python3`), passing the token on stdin. **Never print `backup/config/info`: it contains the backup encryption key.**

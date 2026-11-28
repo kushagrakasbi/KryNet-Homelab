@@ -51,23 +51,10 @@
           url: https://192.168.0.100:444
           key: {{HOMEPAGE_VAR_TRUENAS_SCALE_KEY}}
 
-    - Portainer (Agni):
-        icon: portainer.svg
-        href: https://portainer2.lan.kkasbi.in
-        description: Agni Docker Mgmt
-        ping: https://192.168.0.200:9443
-        server: agni
-        container: portainer
-        widget:
-          type: portainer
-          url: https://192.168.0.200:9443
-          env: 4
-          key: {{HOMEPAGE_VAR_PORTAINER_AGNI_KEY}}
-
-    - Portainer (Prime):
+    - Portainer (Unified):
         icon: portainer.svg
         href: https://portainer.lan.kkasbi.in
-        description: Prime Docker Mgmt
+        description: Prime & Legion Docker Mgmt
         ping: https://192.168.0.100:9443
         server: docker
         container: ix-portainer-portainer-1
@@ -81,73 +68,71 @@
         icon: sh-gatus
         href: https://status.lan.kkasbi.in
         description: Uptime Monitoring
-        ping: http://192.168.0.200:3001
-        server: agni
+        ping: http://192.168.0.100:3001
+        server: docker
         container: gatus
         widget:
             type: gatus
-            url: http://192.168.0.200:3001
+            url: http://192.168.0.100:3001
 
     - Healthchecks:
         icon: sh-healthchecks
         href: https://hc.lan.kkasbi.in
         description: Backup Monitoring
-        ping: http://192.168.0.200:8000
-        server: agni
+        ping: http://192.168.0.100:8000
+        server: docker
         container: healthchecks
 
     - Grafana:
         icon: grafana.svg
         href: https://grafana.lan.kkasbi.in
         description: Metrics Dashboard
-        ping: http://192.168.0.200:3000
-        server: agni
+        ping: http://192.168.0.100:3000
+        server: docker
         container: grafana
 
     - Prometheus:
         icon: prometheus.svg
         href: https://prom.lan.kkasbi.in
         description: Metrics DB
-        ping: http://192.168.0.200:9090
-        server: agni
+        ping: http://192.168.0.100:9090
+        server: docker
         container: prometheus
 
     - Gotify:
         icon: gotify.svg
         href: https://notify.lan.kkasbi.in
         description: Notifications
-        ping: http://192.168.0.200:8089
-        server: agni
+        ping: http://192.168.0.100:8091
+        server: docker
         container: gotify
 
     - Vaultwarden:
         icon: vaultwarden.svg
         href: https://vault.lan.kkasbi.in
         description: Password Vault
-        ping: http://192.168.0.200:8222
-        server: agni
+        ping: http://192.168.0.100:8222
+        server: docker
         container: vaultwarden
 
     - Copyparty:
         icon: sh-copyparty
         href: https://file.lan.kkasbi.in
         description: File Server
-        ping: http://192.168.0.200:3923
-        server: agni
+        ping: http://192.168.0.100:3923
+        server: docker
         container: copyparty
 
 - Network Tools:
-    - AdGuard (Agni):
+    - AdGuard (Legion):
         icon: adguard-home.svg
         href: https://adguard2.lan.kkasbi.in
-        ping: http://192.168.0.200:7000
-        server: agni
-        container: adguardhome
+        ping: http://192.168.0.150:7000
         widget:
           type: adguard
-          url: http://192.168.0.200:7000
-          username: {{HOMEPAGE_VAR_ADGUARD_AGNI_USERNAME}}
-          password: {{HOMEPAGE_VAR_ADGUARD_AGNI_PASSWORD}}
+          url: http://192.168.0.150:7000
+          username: {{HOMEPAGE_VAR_ADGUARD_LEGION_USERNAME}}
+          password: {{HOMEPAGE_VAR_ADGUARD_LEGION_PASSWORD}}
 
     - AdGuard (Prime):
         icon: adguard-home.svg
@@ -164,17 +149,15 @@
     - AdGuard Sync:
         icon: sh-adguardhome-sync
         href: https://adsync.lan.kkasbi.in
-        description: Sync Tool
-        ping: http://192.168.0.200:8082
-        server: agni
-        container: adguardhome-sync
+        description: Sync Tool (Legion)
+        ping: http://192.168.0.150:8082
 
     - Dozzle Logs:
         icon: dozzle.svg
         href: https://logs.lan.kkasbi.in
         description: Fleet Container Logs
-        ping: http://192.168.0.200:8088
-        server: agni
+        ping: http://192.168.0.100:8088
+        server: docker
         container: dozzle
 
     - SpeedTracker (Prime):
@@ -190,13 +173,6 @@
             key: {{HOMEPAGE_VAR_SPEEDTRACKER_PRIME_KEY}}
             bitratePrecision: 3
 
-    - OpenSpeedTest (Agni):
-        icon: openspeedtest.svg
-        href: https://ospt2.lan.kkasbi.in
-        ping: http://192.168.0.200:8092
-        server: agni
-        container: openspeedtest
-
     - OpenSpeedTest (Prime):
         icon: openspeedtest.svg
         href: https://ospt.lan.kkasbi.in
@@ -208,13 +184,11 @@
     - Home Assistant:
         icon: home-assistant.svg
         href: https://ha.lan.kkasbi.in
-        description: Automation Hub
-        ping: http://192.168.0.200:8123
-        server: agni
-        container: homeassistant
+        description: Automation Hub (Legion)
+        ping: http://192.168.0.150:8123
         widget:
             type: homeassistant
-            url: http://192.168.0.200:8123
+            url: http://192.168.0.150:8123
             key: {{HOMEPAGE_VAR_HA_TOKEN}}
 
     - Frigate NVR:
@@ -229,20 +203,18 @@
     - OpenWebUI:
         icon: sh-open-webui
         href: https://ow.lan.kkasbi.in
-        description: AI Chat Interface (Legion)
-        ping: http://192.168.0.150:3999
+        description: AI Chat Interface (Prime)
+        ping: http://192.168.0.100:3999
+        server: docker
+        container: openwebui
 
     - LiteLLM:
         icon: sh-litellm
         href: https://litellm.lan.kkasbi.in
-        description: LLM API Gateway (Legion)
-        ping: http://192.168.0.150:4000/health/liveliness
-
-    - Ollama:
-        icon: ollama.svg
-        href: https://ollama.lan.kkasbi.in
-        description: GPU CUDA Inference (RTX 3060)
-        ping: http://192.168.0.150:11434
+        description: Cloud LLM Gateway (Prime)
+        ping: http://192.168.0.100:4000/health/liveliness
+        server: docker
+        container: litellm
 
 - Productivity:
     - Nucleus:

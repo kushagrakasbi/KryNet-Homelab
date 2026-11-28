@@ -2,21 +2,21 @@
 name: caddy-proxy
 description: >-
   Safely adds, modifies, validates and zero-downtime reloads Caddy reverse-proxy
-  routes on Agni. Use when the user says "add a route", "expose <service>", "change
+  routes on Prime. Use when the user says "add a route", "expose <service>", "change
   the upstream", "the URL 502s", "reload Caddy", or whenever config/caddy/Caddyfile
   is edited — validation before reload is mandatory and this skill enforces it.
 ---
 
 # 🛡️ Caddy Reverse Proxy Management Skill
 
-This skill guides agents in adding routes, updating upstream destinations, and validating Caddy configuration on **🔥 Agni (`192.168.0.200`)**.
+This skill guides agents in adding routes, updating upstream destinations, and validating Caddy configuration on **🌟 Prime (`192.168.0.100`)** (Caddy runs there since the 2026-11 consolidation; Agni is retired).
 
 ## 🔗 Source → this skill
 
 | Feeds this skill | Sync when |
 |---|---|
 | `config/caddy/Caddyfile` | a route is added, renamed, or its upstream moves |
-| `stacks/agni/caddy-stack.yml` | the bind-mount path or image changes |
+| `stacks/prime/caddy-stack.yml` | the bind-mount path or image changes |
 
 When any of those change, re-read this skill and update it in the same PR.
 Reverse check: `grep -l "<changed-file>" .agents/skills/*/SKILL.md`
@@ -36,27 +36,33 @@ Reverse check: `grep -l "<changed-file>" .agents/skills/*/SKILL.md`
 
 ---
 
-## 🚚 Getting the edited Caddyfile onto Agni
+## 🚚 Getting the edited Caddyfile onto Prime
 
 `config/caddy/Caddyfile` in this repo is the source of truth. The container reads it
-through a **bind mount** declared in `stacks/agni/caddy-stack.yml`:
+through a **bind mount** declared in `stacks/prime/caddy-stack.yml`:
 
 ```
-/home/agni/apps/docker/caddy/Caddyfile  →  /etc/caddy/Caddyfile
+/mnt/andromeda/apps/caddy/Caddyfile  →  /etc/caddy/Caddyfile      (and …/caddy/config → /config, …/caddy/data → /data)
 ```
 
 So editing the repo alone changes nothing. Copy it to the host path, then validate
 and reload:
 
 ```bash
-# 1. from your workstation, in this repo
-scp config/caddy/Caddyfile agni:/home/agni/apps/docker/caddy/Caddyfile
+# 0. (optional but safest) validate a CANDIDATE first. A file in the mounted /config dir is visible in the
+#    container, and the live file stays untouched:
+scripts/prime-put-file.sh config/caddy/Caddyfile /mnt/andromeda/apps/caddy/config/Caddyfile.candidate 568:568
+scripts/prime-exec.sh caddy caddy validate --config /config/Caddyfile.candidate --adapter caddyfile
 
-# 2. validate BEFORE reloading — exit code 0 required
-ssh agni "docker exec caddy caddy validate --config /etc/caddy/Caddyfile"
+# 1. from your workstation, in this repo (docker needs sudo on Prime, so this goes through Portainer's API;
+#    it overwrites IN PLACE, same inode, and keeps a .bak-<timestamp>)
+scripts/prime-put-file.sh config/caddy/Caddyfile /mnt/andromeda/apps/caddy/Caddyfile 568:568
+
+# 2. validate BEFORE reloading — must end `exit=0`
+scripts/prime-exec.sh caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 
 # 3. reload only if step 2 passed (zero downtime, no restart)
-ssh agni "docker exec caddy caddy reload --config /etc/caddy/Caddyfile"
+scripts/prime-exec.sh caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
 ```
 
 Because it is a bind mount, no stack redeploy is needed — and a `docker compose`
@@ -65,7 +71,7 @@ restart is never the right tool here.
 **Drift check** — the deployed copy should be byte-identical to the repo:
 
 ```bash
-ssh agni 'sha256sum /home/agni/apps/docker/caddy/Caddyfile' | cut -d' ' -f1
+ssh prime 'cat /mnt/andromeda/apps/caddy/Caddyfile' | shasum -a 256 | cut -d' ' -f1
 shasum -a 256 config/caddy/Caddyfile | cut -d' ' -f1
 ```
 
@@ -109,10 +115,13 @@ curl -sI https://<svc>.lan.kkasbi.in | head -1
 curl -sI https://<svc>.lan.kkasbi.in | head -1
 
 # no new errors after the reload
-ssh agni 'docker logs --tail 20 caddy' | grep -i error || echo "no errors"
+# docker needs sudo on Prime — read the log through Portainer's API (or Dozzle at logs.lan.kkasbi.in)
+T=$(tr -d '[:space:]' < ~/.portainer/prime_token); curl -sk -H "X-API-Key: $T" \
+  "https://192.168.0.100:9443/api/endpoints/2/docker/containers/caddy/logs?stdout=1&stderr=1&tail=50" \
+  | LC_ALL=C tr -cd '\11\12\15\40-\176' | grep -i '"level":"error"' || echo "no errors"
 
 # the container's own healthcheck runs `caddy validate` every 30s
-ssh agni 'docker inspect --format "{{.State.Health.Status}}" caddy'
+curl -sk -H "X-API-Key: $T" https://192.168.0.100:9443/api/endpoints/2/docker/containers/caddy/json | jq -r .State.Health.Status
 ```
 
 A `502` means Caddy is fine and the **upstream** is not — check the target

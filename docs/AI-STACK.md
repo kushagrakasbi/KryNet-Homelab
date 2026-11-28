@@ -1,8 +1,12 @@
 # 🤖 AI Stack Documentation
 
+> ### 🔴 HISTORICAL — local AI stack removed 2026-11-28
+> Ollama, LiteLLM and OpenWebUI were removed from Legion (owner decision: no local AI). Stack file archived at `stacks/Archive/legion/ai-stack-20261128.yml`;
+> the OpenWebUI DB copy and `litellm/`, `openwebui/` dirs are kept until LiteLLM returns (cloud-only, on Prime) as the last phase.
+
 **KryNet AI Hub | OpenWebUI + Ollama + LiteLLM | Legion Compute Node (192.168.0.150)**
 
-The AI stack provides a unified chat, embedding, and API platform for both **local GPU LLMs** (via Ollama on RTX 3060 6GB CUDA) and **cloud APIs** (Claude, GPT, Gemini via LiteLLM), accessible at `https://ow.krynet.cc` and serving terminal agents fleet-wide.
+The AI stack provides a unified chat, embedding, and API platform for both **local GPU LLMs** (via Ollama on RTX 3060 6GB CUDA) and **cloud APIs** (Claude, GPT, Gemini via LiteLLM), accessible at `https://ow.lan.kkasbi.in` and serving terminal agents fleet-wide.
 
 ---
 
@@ -27,7 +31,7 @@ The AI stack provides a unified chat, embedding, and API platform for both **loc
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
 │                    USERS & FLEET CODING AGENTS                       │
-│    (OpenWebUI via ow.krynet.cc | OpenCode CLI on Agni/Prime/Legion)  │
+│    (OpenWebUI via ow.lan.kkasbi.in | OpenCode CLI on Agni/Prime/Legion)  │
 └────────────────────────────┬─────────────────────────────────────────┘
                              │
                    ┌─────────▼──────────┐
@@ -69,7 +73,7 @@ The AI stack provides a unified chat, embedding, and API platform for both **loc
 |-----------|------|-------------|-----------------|
 | **Ollama** | `11434` | Runs local LLMs with CUDA GPU acceleration | Free, private, zero-latency inference for coding & sysadmin agents. |
 | **LiteLLM** | `4000` | Unified API proxy for local & cloud models | Single OpenAI-compatible endpoint with auth keys, fallback routing, and spend tracking. |
-| **OpenWebUI**| `3999` | ChatGPT-style web interface | Unified multi-model chat accessible at `https://ow.krynet.cc`. |
+| **OpenWebUI**| `3999` | ChatGPT-style web interface | Unified multi-model chat accessible at `https://ow.lan.kkasbi.in`. |
 
 ---
 
@@ -220,7 +224,7 @@ opencode "Check system memory and GPU temperature on this node"
 
 | Service | Node IP | Internal Port | Ingress URL | Auth |
 | :--- | :--- | :--- | :--- | :--- |
-| **OpenWebUI** | `192.168.0.150` | `3999` | `https://ow.krynet.cc` | Web Login |
-| **LiteLLM Gateway**| `192.168.0.150` | `4000` | `https://litellm.krynet.cc` | Master Key |
-| **Ollama API** | `192.168.0.150` | `11434` | `https://ollama.krynet.cc` | Direct / LAN |
+| **OpenWebUI** | `192.168.0.150` | `3999` | `https://ow.lan.kkasbi.in` | Web Login |
+| **LiteLLM Gateway**| `192.168.0.150` | `4000` | `https://litellm.lan.kkasbi.in` | Master Key |
+| **Ollama API** | `192.168.0.150` | `11434` | `https://ollama.lan.kkasbi.in` | Direct / LAN |
 | **Immich ML Node** | `192.168.0.150` | `3003` | `http://192.168.0.150:3003`| Internal LAN |

@@ -8,25 +8,21 @@ runOnStart: true
 # Continue on errors
 continueOnError: true
 
+# Credentials are NOT stored here: ORIGIN_USERNAME/PASSWORD, REPLICA1_USERNAME/PASSWORD and
+# API_USERNAME/PASSWORD come from the Portainer stack env (stacks/legion/adguard-stack.yml).
 origin:
-  # Agni AdGuard instance
-  url: http://192.168.0.200:7000
-  username: admin
-  password: your_secure_password_here
+  # Prime AdGuard Primary instance (sync ORIGIN)
+  url: http://192.168.0.100:7000
   insecureSkipVerify: true
 
-# Windows replica instance
+# Legion AdGuard Secondary replica instance
 replicas:
-  - url: http://192.168.0.100:7000
-    username: admin
-    password: your_secure_password_here
+  - url: http://192.168.0.150:7000
     insecureSkipVerify: true
 
 # Sync tool web interface
 api:
   port: 8080
-  username: syncadmin
-  password: your_secure_password_here
   darkMode: true
 
 # Features configuration - matching the official format

@@ -1,5 +1,10 @@
 # 🌟 Prime Server Documentation
 
+> ### 📝 Updated 2026-11-28 — Prime is now the **core** node
+> Since the two-node consolidation Prime also runs everything Agni did: Caddy ingress (`/mnt/andromeda/apps/caddy`), AdGuard primary, Vaultwarden, Gotify, Gatus,
+> Healthchecks, Prometheus (TSDB on `andromeda`), Grafana, Dozzle, Homepage, Copyparty and the Portainer Server (stacks 74–79). Hardware measured 2026-11-28:
+> i3-10100F, 31 GiB non-ECC RAM, TrueNAS SCALE 25.04.2.6, single boot SSD (Crucial BX500, extended SMART test passed). Open resilience items: `docs/handoff/HANDOFF.md` §3.4.
+
 **KryNet Storage & Media Hub | TrueNAS SCALE | 192.168.0.100**
 
 Prime is the **powerhouse** of the KryNet Homelab, serving as the primary storage server, media processing center, photo management hub, and data archive.

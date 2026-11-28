@@ -1,0 +1,30 @@
+# KryNet-Prime Ingress Stack (Reverse Proxy with Cloudflare DNS-01 TLS)
+# Node: Prime (192.168.0.100) | Host Network :80, :443
+
+services:
+  caddy:
+    image: caddy-cloudflare:local
+    container_name: caddy
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - /mnt/andromeda/apps/caddy/Caddyfile:/etc/caddy/Caddyfile
+      - /mnt/andromeda/apps/caddy/data:/data
+      - /mnt/andromeda/apps/caddy/config:/config
+    environment:
+      - TZ=${TZ:-Asia/Kolkata}
+      - PUID=568
+      - PGID=568
+      - CLOUDFLARE_EMAIL=${CLOUDFLARE_EMAIL}
+      - CLOUDFLARE_API_TOKEN=${CLOUDFLARE_API_TOKEN}
+    healthcheck:
+      test: ["CMD", "caddy", "validate", "--config", "/etc/caddy/Caddyfile"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"

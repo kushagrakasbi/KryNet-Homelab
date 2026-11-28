@@ -1,47 +1,48 @@
-# /home/agni/apps/docker/homepage/config/settings.yaml
+# /mnt/orion/apps-config/homepage/settings.yaml (on Prime)
 
 title: KryNet Homelab
 theme: dark
 color: slate
 headerStyle: boxedWidgets
-statusStyle: "basic"
+statusStyle: "dot"
 target: _blank
 iconStyle: theme
 useEqualHeights: true
-cardBlur: xl
+cardBlur: md
 
 layout:
-  # --- ROW 1: The "Admin" Row (Core & Network) ---
+  # --- ROW 1: Media Ecosystem (Primary Hub) ---
+  - Media:
+      style: row
+      columns: 3
+      icon: mdi-multimedia
+
+  # --- ROW 2: Infrastructure & Networking ---
   - Core Infrastructure:
       style: row
-      columns: 4
+      columns: 5
       icon: mdi-server
       
   - Network Tools:
       style: row
-      columns: 4
+      columns: 5
       icon: mdi-access-point-network
 
-  # --- ROW 2: The "Content" Row (Media & Home) ---
-  - Media:
-      style: row
-      columns: 4
-      icon: mdi-multimedia
-
+  # --- ROW 3: Smart Home, AI & Productivity ---
   - Smart Home & AI:
       style: row
-      columns: 4
+      columns: 5
       icon: mdi-home-automation
 
   - Productivity:
       style: row
-      columns: 3
+      columns: 2
       icon: mdi-file-document-outline
 
-  # --- ROW 3: The "Robot" Row (Automation) ---
+  # --- ROW 4: Automation Pipeline & Download Engines ---
   - Automation:
       style: row
-      columns: 6 # Many items, so give it more columns to spread out
+      columns: 6
       icon: mdi-robot
 
   - Downloads:

@@ -15,3 +15,14 @@ services:
       - TS_HOSTNAME=legion-server
       - TS_STATE_DIR=/var/lib/tailscale
       - TS_EXTRA_ARGS=--accept-dns=false
+    healthcheck:
+      test: ["CMD", "tailscale", "status"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"

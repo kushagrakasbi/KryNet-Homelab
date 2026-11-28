@@ -1,0 +1,34 @@
+services:
+  copyparty:
+    image: copyparty/ac:latest
+    container_name: copyparty
+    restart: unless-stopped
+    ports:
+      - "3923:3923"
+    environment:
+      - PUID=568
+      - PGID=568
+      - X_OPTS=--dots
+    volumes:
+      - /mnt/andromeda/apps/copyparty/config:/cfg
+      - /mnt/orion/data:/w/Orion-Data
+      - /mnt/orion/apps-config:/w/Orion-Configs
+      - /mnt/andromeda/apps:/w/Andromeda-Apps
+      - /mnt/andromeda/andromeda-share:/w/Andromeda-Share
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3923/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - kry_net
+
+networks:
+  kry_net:
+    external: true

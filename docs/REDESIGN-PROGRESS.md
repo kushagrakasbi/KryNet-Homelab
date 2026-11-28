@@ -1,5 +1,7 @@
 # 📊 KryNet 3-Node Redesign — Execution Progress & Fleet Status
 
+> ⚠️ **Historical — the August 2026 redesign.** Its status claims are not current. Live state, plan and progress: [`docs/handoff/`](handoff/HANDOFF.md).
+
 **Status:** 🟢 **100% COMPLETE & PRODUCTION LIVE**  
 **Active Branch:** `main` (All Redesign PRs Merged)  
 **Nodes:** 🔥 Agni (`192.168.0.200`) | 🌟 Prime (`192.168.0.100`) | ⚡ Legion (`192.168.0.150`)  
@@ -18,7 +20,7 @@
 │  • Role: Ingress & Auth  │  • Role: Storage Vault   │  • Role: AI & GPU Compute  │
 │  • Ingress: Caddy Live   │  • ZFS: 6TB Mirrored     │  • GPU: RTX 3060 6GB CUDA  │
 │  • Portainer Master: Live│  • Immich Server: Live   │  • Ollama: Qwen/DeepSeek   │
-│  • Prometheus: 3-Node    │  • Old AI Stack: Stopped │  • Ingress: ow.krynet.cc   │
+│  • Prometheus: 3-Node    │  • Old AI Stack: Stopped │  • Ingress: ow.lan.kkasbi.in   │
 │  • Gatus: status.krynet  │  • 4GB+ RAM Reclaimed!   │  • Tdarr Worker: Live      │
 └──────────────────────────┴──────────────────────────┴────────────────────────────┘
 ```
@@ -41,8 +43,8 @@
 
 ### 3. Portainer Management & Central Ingress
 - [x] **Portainer Agent** deployed on Legion (`stacks/legion/monitoring-sensors.yml`) on port `9001`.
-- [x] Connected Legion environment into Agni's central Portainer Server (`https://portainer.krynet.cc`).
-- [x] **Caddy Ingress Updated:** Agni's `/etc/caddy/Caddyfile` updated and reloaded with reverse proxy routes for `ow.krynet.cc`, `litellm.krynet.cc`, `ollama.krynet.cc`, and `logs3.krynet.cc`.
+- [x] Connected Legion environment into Agni's central Portainer Server (`https://portainer.lan.kkasbi.in`).
+- [x] **Caddy Ingress Updated:** Agni's `/etc/caddy/Caddyfile` updated and reloaded with reverse proxy routes for `ow.lan.kkasbi.in`, `litellm.lan.kkasbi.in`, `ollama.lan.kkasbi.in`, and `logs3.lan.kkasbi.in`.
 
 ### 4. AI Supercomputing Stack on Legion
 - [x] **AI Stack Deployed:** `stacks/legion/ai-stack.yml` active with Ollama on GPU, LiteLLM Gateway, and OpenWebUI.
@@ -50,7 +52,7 @@
   - `qwen2.5-coder:7b` (Primary coding and sysadmin model for OpenCode).
   - `deepseek-r1:7b` (Deep reasoning and troubleshooting model).
   - `nomic-embed-text` (Fast document and knowledge search embedding model).
-- [x] **Web Interface Active:** `https://ow.krynet.cc` tested and generating responses.
+- [x] **Web Interface Active:** `https://ow.lan.kkasbi.in` tested and generating responses.
 
 ### 5. Immich Machine Learning Offload & Prime Resource Reclaim
 - [x] **Immich ML Node Deployed:** `stacks/legion/immich-ml.yml` active on Legion port `3003` with CUDA acceleration.
@@ -74,7 +76,7 @@
 
 ### 9. Homepage Dashboard 3-Node Alignment
 - [x] Updated `config/homepage/services.yaml` with clean, matching groups.
-- [x] Added **Dozzle (Legion)** under Network Tools (`https://logs3.krynet.cc`).
+- [x] Added **Dozzle (Legion)** under Network Tools (`https://logs3.lan.kkasbi.in`).
 - [x] Updated **Smart Home & AI** group with Legion OpenWebUI, LiteLLM, and Ollama.
 
 ### 10. Complete Documentation & PR Merges
@@ -118,7 +120,41 @@
 - [x] Verified Gluetun WireGuard VPN gateway (`138.199.60.173` Singapore) and kill-switch isolation for qBittorrent and Jellyseerr.
 - [x] Verified Legion RTX 3060 Tdarr Transcode Node (`tdarr-node-legion`) hardware acceleration (`h264_nvenc`, `hevc_nvenc`, `libsvtav1`).
 - [x] Deployed **Jellystat** analytics stack on Prime ([`stacks/prime/jellystat.yml`](../stacks/prime/jellystat.yml)) on port `3005`.
-- [x] Configured Caddy ingress (`https://jellystat.krynet.cc`) and integrated Jellystat card into Homepage (`https://home.krynet.cc`).
+- [x] Configured Caddy ingress (`https://jellystat.lan.kkasbi.in`) and integrated Jellystat card into Homepage (`https://home.lan.kkasbi.in`).
+
+### 17. Smart Home Ecosystem, Frigate AI NVR & Local Voice Infrastructure
+- [x] **Home Assistant 2026 Core Modernization:** Migrated deprecated HTTP and PowerCalc sensor blocks to official schema; configured `emulated_hue` for subscription-free, instant local voice control across all Amazon Echo devices.
+- [x] **Frigate AI NVR on Legion (`stacks/legion/frigate.yml`):** Deployed with NVIDIA GPU hardware accelerated decoding on Legion RTX 3060; internal `go2rtc` restreaming balancing RTSP connections to respect Tapo C200 2-connection hardware limit.
+- [x] **Prime Andromeda Storage Vault Protection:** Configured 150GB ZFS quota (`andromeda/media/cctv`) with rolling 2-day continuous and 7-day event retention to permanently protect Immich photo storage.
+- [x] **Multi-View KryNet Hub Dashboard (`/krynet-hub`):** Touch-optimized 6-view Lovelace UI featuring enlarged 16:9 widescreen WebRTC live camera streams, real-time power gauges, and individual socket toggles.
+- [x] **Disaster Recovery & 1-Command Restore Engine:** Upgraded `./scripts/ha-helper.sh backup` with verified 450MB portable snapshot and authored `docs/HOME-ASSISTANT-DISASTER-RECOVERY-AND-MIGRATION-RUNBOOK.md`.
+- [x] **Physical Wall Switch & Power-Cycle Resilience:** Hardened all automations with `continue_on_error: true`, offline state guards, and template sensor float defaults in `docs/HOME-ASSISTANT-DEVICE-RESILIENCE-GUIDE.md`.
+
+### 18. Media Pipeline Automation, Subgen AI, Seerr v3 & Dashboard Redesign
+- [x] **Recyclarr TRaSH Guides Sync:** Added `recyclarr` automated declarative quality profile, custom formats (Dolby Vision, Atmos, TrueHD), and release group scoring sync for Sonarr and Radarr.
+- [x] **Subgen Whisper AI CUDA (`stacks/legion/subgen.yml`):** Dedicated speech-to-text subtitle transcription worker running on Legion RTX 3060 (`:9000`).
+- [x] **Bazarr Subcleaner Integration:** Automated Python scrubbing of ads, watermarks, and HI commentary from downloaded subtitles.
+- [x] **Seerr Major Upgrade (v3.4.1):** Upgraded legacy Jellyseerr to official Seerr v3.4.1 (`request.krynet.cc` / `seerr.krynet.cc`), executed database schema migration, and configured Sonarr WEB-1080p profiles.
+- [x] **Jellyfin Instant Webhook Sync:** Direct library scan webhooks configured from Sonarr/Radarr directly to Jellyfin API (`media.lan.kkasbi.in`).
+- [x] **Homepage Modernization & Homarr Retirement:** Restructured Homepage (`home.krynet.cc`) with Media-First layout, live weather telemetry, LED status dots, anonymized Studio Hub (Whisparr), and retired Homarr.
+- [x] **Pillar 5 Strategic Architecture Blueprint Authored:** Created **`docs/plans/2026-08-CLUSTER-OBSERVABILITY-NETWORKING-AND-AI-PLAN.md`** covering Caddy dual-domain ingress/ZIA bypass, AI prompt/function calling remediation, unified Dozzle logging, and ZFS zero-copy hardlink dataset consolidation.
+
+### 19. Unified Multi-Host Dozzle Cluster & Caddy Ingress Hardening
+- [x] **Dozzle Multi-Host Cluster Architecture:** Replaced three isolated Dozzle instances with a unified master aggregator hub on Agni (`stacks/agni/monitoring-stack.yml`) connecting via TCP to lightweight Dozzle remote agents on Prime (`stacks/prime/monitoring-sensor.yml`: `7007`) and Legion (`stacks/legion/monitoring-sensors.yml`: `7007`).
+- [x] **Single Ingress & Multi-Node UI:** Live at [`https://logs.lan.kkasbi.in`](https://logs.lan.kkasbi.in) with real-time multi-node switching across 🔥 Agni, 🌟 Prime, and ⚡ Legion.
+- [x] **Caddy Header Hardening:** Implemented DRY `(cors_security_headers)` snippet across wildcard domain and consolidated ingress routes (decommissioned `logs2` and `logs3`).
+- [x] **Observability Alignment:** Homepage and Gatus synthetic probes updated to monitor Dozzle Master Hub and remote agents with 100% GREEN health.
+
+### 20. TrueNAS ZFS Dataset Consolidation & Zero-Copy Atomic Hardlinks
+- [x] **Zero-Loss Staged Migration:** Safely migrated 1.17 TB (4,998 files) from `orion/data` to a temporary intermediate staging dataset on the `andromeda` pool (`andromeda/migration_staging`), preventing pool exhaustion (`ENOSPC`).
+- [x] **Child Dataset Flattening:** Safely destroyed all 13 restrictive ZFS child datasets (`orion/data/media/*`, `orion/data/torrents/*`, `orion/data/usenet/*`) via TrueNAS middleware `midclt call pool.dataset.delete`.
+- [x] **Single Unified Dataset Topology:** `/mnt/orion/data` is now a clean, single parent ZFS dataset with 100% standard TRaSH folder hierarchy.
+- [x] **Data Integrity Verification:** Restored 100% of data (4,998 files verified out of 4,998 source files) with zero errors or corruption.
+- [x] **POSIX & ACL Hardening:** Recursively enforced `PUID=568`, `PGID=568` (`apps:apps`), `chmod 777`, and stripped inherited ACLs via TrueNAS middleware `midclt call filesystem.setperm`.
+- [x] **Atomic Zero-Copy Hardlink Verified:** Tested `ln /mnt/orion/data/torrents/complete/test_hardlink.mkv /mnt/orion/data/media/movies/test_hardlink.mkv` — confirmed identical inode `5321`, hardlink count `2`, and instant 0ms linking without cross-device `EXDEV` boundaries.
+- [x] **Staging Decommission & Space Reclaim:** Deleted temporary staging dataset on `andromeda`, fully reclaiming 1.4 TB of free space on the Andromeda mirror pool.
+- [x] **Fleet Media Stacks Live:** Restarted `media-stack` on Prime and `tdarr-node` on Legion via Portainer REST API (`./scripts/portainer-helper.sh`) with all containers healthy and operational.
+
 
 ---
 
@@ -126,19 +162,27 @@
 
 | Service | Node | Port | Public URL / Access | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| **Caddy Ingress** | Agni | 80/443 | `*.krynet.cc` | 🟢 Operational |
-| **AdGuard Primary** | Agni | 53/7000 | `adguard2.krynet.cc` | 🟢 Operational |
-| **Portainer Server** | Agni | 9443 | `portainer.krynet.cc` | 🟢 Operational |
-| **Prometheus Master**| Agni | 9090 | `prom.krynet.cc` | 🟢 Operational |
-| **Gatus Status** | Agni | 3001 | `status.krynet.cc` | 🟢 Operational |
-| **Homepage** | Agni | 3075 | `home.krynet.cc` | 🟢 Operational |
-| **Immich Core** | Prime | 2283 | `photos.krynet.cc` | 🟢 Operational |
-| **Jellyfin** | Prime | 8096 | `media.krynet.cc` | 🟢 Operational |
+| **Caddy Ingress** | Agni | 80/443 | `*.krynet.cc`, `*.lan.kkasbi.in` | 🟢 Operational |
+| **Home Assistant Core** | Agni | 8123 | `ha.lan.kkasbi.in` | 🟢 Operational |
+| **Matter Server** | Agni | 5580 | Internal (`ws://127.0.0.1:5580`)| 🟢 Operational |
+| **Frigate AI NVR** | Legion | 5000 | `nvr.lan.kkasbi.in` | 🟢 Operational |
+| **Subgen Whisper AI** | Legion | 9000 | `subgen.lan.kkasbi.in` | 🟢 Operational |
+| **AdGuard Primary** | Agni | 53/7000 | `adguard2.lan.kkasbi.in` | 🟢 Operational |
+| **Portainer Server** | Agni | 9443 | `portainer.lan.kkasbi.in` | 🟢 Operational |
+| **Prometheus Master**| Agni | 9090 | `prom.lan.kkasbi.in` | 🟢 Operational |
+| **Gatus Status** | Agni | 3001 | `status.lan.kkasbi.in` | 🟢 Operational |
+| **Homepage** | Agni | 3075 | `home.lan.kkasbi.in` | 🟢 Operational |
+| **Dozzle Unified Hub** | Agni | 8088 | `logs.lan.kkasbi.in` | 🟢 Operational (3-Node) |
+| **Immich Core** | Prime | 2283 | `photos.lan.kkasbi.in` | 🟢 Operational |
+| **Jellyfin** | Prime | 8096 | `media.lan.kkasbi.in` | 🟢 Operational |
+| **Seerr (v3.4.1)** | Prime | 5055 | `request.lan.kkasbi.in` | 🟢 Operational |
+| **Sonarr / Radarr / Bazarr** | Prime | 8989/7878/6767 | `sonarr.lan.kkasbi.in`, etc. | 🟢 Operational |
+| **Recyclarr** | Prime | - | Internal TRaSH Sync | 🟢 Operational |
 | **ZFS Pools** | Prime | - | `/mnt/orion`, `/mnt/andromeda` | 🟢 Healthy |
-| **OpenWebUI** | Legion | 3999 | `ow.krynet.cc` | 🟢 Operational |
-| **LiteLLM Gateway** | Legion | 4000 | `litellm.krynet.cc` | 🟢 Operational |
-| **Ollama (CUDA)** | Legion | 11434 | `ollama.krynet.cc` | 🟢 Operational |
+| **OpenWebUI** | Legion | 3999 | `ow.lan.kkasbi.in` | 🟢 Operational |
+| **LiteLLM Gateway** | Legion | 4000 | `litellm.lan.kkasbi.in` | 🟢 Operational |
+| **Ollama (CUDA)** | Legion | 11434 | `ollama.lan.kkasbi.in` | 🟢 Operational |
 | **Immich ML (CUDA)**| Legion | 3003 | Internal API (`:3003`) | 🟢 Operational |
-| **Tdarr Node** | Legion | - | Node in `tdarr.krynet.cc` | 🟢 Operational |
+| **Tdarr Node** | Legion | - | Node in `tdarr.lan.kkasbi.in` | 🟢 Operational |
 | **Portainer Agent** | Legion | 9001 | Internal (`192.168.0.150:9001`)| 🟢 Operational |
-| **Dozzle Logs** | Legion | 8088 | `logs3.krynet.cc` | 🟢 Operational |
+
