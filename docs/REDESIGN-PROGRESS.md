@@ -102,13 +102,13 @@
 ### 13. Portainer REST API Automation & Fleet Tooling
 - [x] Built [`scripts/portainer-helper.sh`](../scripts/portainer-helper.sh) for programmatic stack management across Agni, Prime, and Legion.
 - [x] Integrated permanent Portainer Access Tokens (`~/.portainer/agni_token` & `~/.portainer/prime_token`).
-- [x] Created [`.agents/skills/portainer-ops/SKILL.md`](../.agents/skills/portainer-ops/SKILL.md) equipping AI agents with automated stack deploy and inspection capabilities.
+- [x] Created `.agents/skills/portainer-ops/SKILL.md` equipping AI agents with automated stack deploy and inspection capabilities.
 
 ### 14. 3-2-1 Backups & Disaster Recovery Hardening
 - [x] Fixed Prime Rclone exclusion rule to prevent 32 GB Tdarr transcode cache files from uploading to pCloud.
 - [x] Enabled TrueNAS automated recursive ZFS snapshots on `andromeda/apps` (Daily 02:00, keep 14d) and `andromeda/media` (Weekly Sun 03:00, keep 30d).
 - [x] Deployed automated 12-hour off-site cloud backup stack on Legion ([`stacks/legion/rclone-stack.yml`](../stacks/legion/rclone-stack.yml)) to `pcloud:Backups/Krynet-Legion`.
-- [x] Documented complete database and snapshot disaster recovery runbooks in [**`docs/OPERATIONS-PLAYBOOK.md`**](OPERATIONS-PLAYBOOK.md) and [`.agents/skills/backup-dr/SKILL.md`](../.agents/skills/backup-dr/SKILL.md).
+- [x] Documented complete database and snapshot disaster recovery runbooks in [**`docs/OPERATIONS-PLAYBOOK.md`**](OPERATIONS-PLAYBOOK.md) and `.agents/skills/backup-dr/SKILL.md`.
 
 ### 15. Observability, Grafana Provisioning & Discord Alerting
 - [x] Deployed `nvidia-gpu-exporter` on Legion (`stacks/legion/monitoring-sensors.yml`) exposing RTX 3060 metrics on `:9835`.
