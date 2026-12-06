@@ -54,8 +54,8 @@ node = sys.argv[1]; bad = 0; n = 0
 for line in sys.stdin:
     name, st, health, policy, code, restarts, err = line.rstrip("\n").split("|", 6)
     n += 1; name = name.lstrip("/"); err = json.loads(err or "\"\"")
-    # Intentionally paused containers (frigate, subgen when idle) are not failures when stopped cleanly (exit=0/137)
-    if st != "running" and policy in ("always", "unless-stopped") and name not in ("frigate", "subgen"):
+    # Intentionally paused containers (subgen when idle) are not failures when stopped cleanly (exit=0/137)
+    if st != "running" and policy in ("always", "unless-stopped") and name not in ("subgen",):
         bad += 1
         kind = "START FAILURE (never retried)" if code == "128" and restarts == "0" else "exited"
         print("  FAIL  %s %s: %s exit=%s — %s" % (node, name, kind, code, err.splitlines()[-1][:160] if err else "no error recorded"))
@@ -104,17 +104,16 @@ if reach legion; then
         run=$(uname -r); new=$(ls /boot/vmlinuz-* | sed "s|/boot/vmlinuz-||" | sort -V | tail -1)
         has "$run" && echo "ok    NVIDIA module installed for running kernel $run" || echo "FAIL  no NVIDIA module for RUNNING kernel $run — fix: sudo apt-get install linux-modules-nvidia-595-server-open-generic, then reboot"
         [ "$new" != "$run" ] && { has "$new" && echo "ok    next-boot kernel $new has its NVIDIA module" || echo "FAIL  next reboot boots $new with NO NVIDIA module — every GPU container will fail to start"; }
-        # 🔴 A running container can LOSE the GPU while the host keeps it: any systemctl
-        # daemon-reload (every unattended-upgrade) revokes the device unless /dev/char links exist.
-        # Seen 2026-09-30 — Ollama, Immich ML and Tdarr fell back to CPU for two days, silently.
-        for d in /dev/nvidia0 /dev/nvidiactl /dev/nvidia-uvm /dev/nvidia-modeset /dev/nvidia-uvm-tools; do
-            [ -c "$d" ] || continue; mm=$(stat -c "%t:%T" "$d")
-            [ -e "/dev/char/$((16#${mm%:*})):$((16#${mm#*:}))" ] || echo "FAIL  $d has no /dev/char link — the next daemon-reload strips the GPU from running containers (udev rule: fleet-health post-outage.md §7)"
-        done
+        # 🔴 A running container can LOSE the GPU while the host keeps it: any systemctl daemon-reload
+        # (every unattended-upgrade) strips the devices of a DeviceRequests-only GPU container
+        # (seen 2026-09-30, 10-16, 11-28). The fix that holds is explicit /dev/nvidia* devices; the
+        # /dev/char-link udev rule was disproved, so the links are deliberately not checked.
         for c in $(docker ps -q); do
             info=$(docker inspect -f "{{.Name}}|{{.HostConfig.Runtime}}|{{json .HostConfig.DeviceRequests}}" "$c")
             case "$info" in *"|nvidia|"*|*gpu*) ;; *) continue ;; esac
             n=${info%%|*}; n=${n#/}
+            docker inspect -f "{{range .HostConfig.Devices}}{{.PathOnHost}} {{end}}" "$c" | grep -q "/dev/nvidia0" \
+                || echo "FAIL  $n has a GPU reservation but no explicit /dev/nvidia0 device — the next daemon-reload strips the GPU (fleet-health post-outage.md §7)"
             out=$(docker exec "$c" nvidia-smi -L 2>&1 | head -1)
             case "$out" in "GPU "*) echo "ok    $n sees the GPU" ;;
                 *"executable file not found"*|*"not found"*) echo "warn  $n has no nvidia-smi — GPU access unverifiable" ;;
@@ -137,7 +136,15 @@ if reach prime; then
     on prime 'export PATH=$PATH:/usr/sbin
         s=$(zpool status -x); [ "$s" = "all pools are healthy" ] && echo "ok    $s" || echo "FAIL  $s"
         zpool list -H -o name,cap | while read p c; do [ "${c%\%}" -ge 80 ] && echo "FAIL  $p at $c (ZFS degrades past 80%)" || echo "ok    $p at $c"; done
-        last -x 2>/dev/null | grep -E "^(reboot|shutdown)" | head -2 | awk "NR==1{r=\$1} NR==2{p=\$1} END{if(r==\"reboot\" && p==\"reboot\") print \"warn  last boot was UNCLEAN (power pulled) — consider a scrub from the TrueNAS UI\"}"
+        # Unclean boot only matters until every pool has scrubbed clean ("with 0 errors") since it; a scrub that found errors does not count.
+        if last -x 2>/dev/null | grep -E "^(reboot|shutdown)" | head -2 | awk "NR==1{r=\$1} NR==2{p=\$1} END{exit !(r==\"reboot\" && p==\"reboot\")}"; then
+            boot=$(date -d "$(uptime -s)" +%s); stale=""
+            for p in $(zpool list -H -o name); do
+                d=$(zpool status "$p" | sed -n "s/.*scan: scrub repaired .* with 0 errors on //p"); t=$(date -d "$d" +%s 2>/dev/null || echo 0)
+                [ "$t" -lt "$boot" ] && stale="$stale $p"
+            done
+            [ -n "$stale" ] && echo "warn  last boot was UNCLEAN (power pulled) and no clean (0-error) scrub since:$stale — scrub from the TrueNAS UI" || echo "info  last boot was unclean, but every pool has scrubbed clean since"
+        fi
         zpool status | awk "/pool:/{p=\$2} /scan: scrub/{sub(/.*scan: scrub /,\"\"); print \"info  \" p \": last scrub \" \$0}"' | sed 's/^/  /' | tee /tmp/.fv_zfs
     grep -q FAIL /tmp/.fv_zfs && FIND=1; rm -f /tmp/.fv_zfs
 else skip "ZFS"; fi
@@ -218,14 +225,22 @@ sys.exit(1 if bad else 0)' || FIND=1
     r=$(python3 -c 'import json,sys; print(json.dumps({"template": sys.argv[1]}))' "$TPL" \
         | curl -s --max-time 15 -H "Authorization: Bearer $TOK" -H 'Content-Type: application/json' -d @- "$HA_URL/api/template")
     IFS='|' read -r autos nprot protoff nightun <<<"$r"
-    # Some automations are deliberately off (alerts and night cuts), so "all on" is the wrong test. These three must be on.
-    must_on="guard_a_protected_switch_was_turned_off morning_restore_everything_at_07_00 light_tv_backlight_follows_the_tv"
+    # Some automations are deliberately off (alerts and night cuts), so "all on" is the wrong test. These must be on.
+    # The guard is handled separately below: the owner chose to leave it OFF on 2026-11-29, so "off" is a warning,
+    # but a MISSING or unavailable guard is still a failure (something is wrong, not decided).
+    must_on="morning_restore_everything_at_07_00 light_tv_backlight_follows_the_tv"
     off_must=""
     for a in $must_on; do
         st=$(curl -s --max-time 10 -H "Authorization: Bearer $TOK" "$HA_URL/api/states/automation.$a" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("state","?"))' 2>/dev/null)
         [ "$st" = "on" ] || off_must="$off_must $a=$st"
     done
-    [ -z "$off_must" ] && ok "ha required automations on (guard, morning_restore, tv_backlight); $autos on in total" || bad "ha required automation(s) NOT on:$off_must"
+    guard=$(curl -s --max-time 10 -H "Authorization: Bearer $TOK" "$HA_URL/api/states/automation.guard_a_protected_switch_was_turned_off" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("state","?"))' 2>/dev/null)
+    case "$guard" in
+        on) ;;
+        off) warn "ha guard automation off (owner decision 2026-11-29)" ;;
+        *) off_must="$off_must guard_a_protected_switch_was_turned_off=${guard:-?}" ;;
+    esac
+    [ -z "$off_must" ] && ok "ha required automations on (morning_restore, tv_backlight$([ "$guard" = on ] && echo ', guard')); $autos on in total" || bad "ha required automation(s) NOT on:$off_must"
     # 🔴 protected = the loads that carry the fleet and the fridge. Any of them off is the finding.
     [ -z "$protoff" ] && ok "ha all $nprot protected loads on" || bad "ha protected load(s) NOT on: $protoff"
     [ -z "$nightun" ] && ok "ha night_off loads all reachable" || warn "ha night_off unavailable: $nightun (an upstream switch may simply be off)"
@@ -237,15 +252,37 @@ fi
 section "Fleet Network Throughput & EasyMesh Backhaul"
 if reach legion && reach prime; then
     # Legion (Office AX10) to Prime (Corridor BE400) validates the EasyMesh Ethernet backhaul.
-    # Healthy Gigabit negotiates at 1000M Full Duplex (>50 MB/s; typically ~110-115 MB/s).
-    spd_legion=$(on legion 'curl -s --max-time 4 -w "%{speed_download}" -o /dev/null "http://192.168.0.100:8992/downloading?size=10000000"' 2>/dev/null || echo 0)
-    spd_legion_mb=$(python3 -c "print(round(float('$spd_legion') / 1000000, 1))" 2>/dev/null || echo 0)
-    if python3 -c "import sys; sys.exit(0 if float('$spd_legion') > 50000000 else 1)" 2>/dev/null; then
-        ok "Legion -> Prime backhaul throughput: ${spd_legion_mb} MB/s (wire-speed Gigabit)"
+    # Healthy Gigabit negotiates at 1000M Full Duplex (>50 MB/s; typically ~110-122 MB/s).
+    # 🔴 A 10 MB sample is ~0.09 s at gigabit, so it mostly measured TCP slow start and failed at
+    # 45-47 MB/s on a link that measured 115 MB/s both ways. Use 100 MB and take the BEST of two runs
+    # (one slow run is noise; two slow runs is a link problem).
+    best=0
+    for _ in 1 2; do
+        s1=$(on legion 'curl -s --max-time 8 -w "%{speed_download}" -o /dev/null "http://192.168.0.100:8992/downloading?size=100000000"' 2>/dev/null || echo 0)
+        best=$(python3 -c "print(max(float('${best}'), float('${s1:-0}' or 0)))" 2>/dev/null || echo "$best")
+    done
+    spd_mb=$(python3 -c "print(round(float('$best') / 1000000, 1))" 2>/dev/null || echo 0)
+    # Direction: Legion DOWNLOADS from Prime, so this is Prime -> Legion.
+    if python3 -c "import sys; sys.exit(0 if float('$best') > 50000000 else 1)" 2>/dev/null; then
+        ok "Prime -> Legion backhaul throughput: ${spd_mb} MB/s (wire-speed Gigabit)"
     else
-        bad "Legion -> Prime backhaul throughput degraded: ${spd_legion_mb} MB/s (<50 MB/s / 400 Mbps) — check EasyMesh link speed / Ethernet backhaul cable"
+        bad "Prime -> Legion backhaul throughput degraded: ${spd_mb} MB/s (<50 MB/s / 400 Mbps) — check EasyMesh link speed / Ethernet backhaul cable"
     fi
-else skip "Legion backhaul throughput check (Legion or Prime unreachable)"; fi
+    # Reverse direction (Legion -> Prime): three 25 MB POSTs to OpenSpeedTest, averaged. nginx there
+    # answers 413 above ~30 MB, so do not raise the size.
+    up_sum=0
+    for _ in 1 2 3; do
+        u1=$(on legion 'head -c 25000000 /dev/zero | curl -s --max-time 8 -X POST --data-binary @- -w "%{speed_upload}" -o /dev/null "http://192.168.0.100:8992/upload"' 2>/dev/null || echo 0)
+        up_sum=$(python3 -c "print(float('${up_sum}') + float('${u1:-0}' or 0))" 2>/dev/null || echo "$up_sum")
+    done
+    up_avg=$(python3 -c "print(float('$up_sum') / 3)" 2>/dev/null || echo 0)
+    up_mb=$(python3 -c "print(round(float('$up_avg') / 1000000, 1))" 2>/dev/null || echo 0)
+    if python3 -c "import sys; sys.exit(0 if float('$up_avg') > 50000000 else 1)" 2>/dev/null; then
+        ok "Legion -> Prime backhaul throughput: ${up_mb} MB/s (wire-speed Gigabit)"
+    else
+        bad "Legion -> Prime backhaul throughput degraded: ${up_mb} MB/s (<50 MB/s / 400 Mbps) — check EasyMesh link speed / Ethernet backhaul cable"
+    fi
+else skip "Backhaul throughput check (Legion or Prime unreachable)"; fi
 
 section "Gluetun VPN, Downloader & Request Pipeline"
 if reach prime; then

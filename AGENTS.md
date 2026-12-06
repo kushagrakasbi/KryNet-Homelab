@@ -44,7 +44,7 @@ You are the **KryNet Fleet Engineering Agent**. Your role is to assist the syste
 | Node Name | IP Address | OS / Environment | Base Path | Core Workloads |
 | :--- | :--- | :--- | :--- | :--- |
 | **🌟 Prime** | `192.168.0.100` | TrueNAS SCALE | `/mnt/orion/apps-config`, `/mnt/andromeda/apps` | **Core, ingress, DNS, vault, monitoring:** Caddy (:80/:443, host network, DNS-01 certs; external access is Tailscale-only), AdGuard Home (PRIMARY DNS, sync origin), Vaultwarden, Gotify, Gatus, Healthchecks, Prometheus, Grafana, Dozzle hub, Homepage, Copyparty, Portainer Server (Prime = endpoint 2, Legion = endpoint 12), Tailscale subnet router. Plus ZFS pools `orion` & `andromeda`, Immich, Jellyfin, the *arr stack, Gluetun/qBittorrent/SABnzbd, Paperless-ngx, Tdarr Server, Audiobookshelf, Nucleus, VPN Watchdog |
-| **⚡ Legion** | `192.168.0.150` | Ubuntu Server 26.04 LTS (Headless) | `/home/legion/apps/docker` | **Home Assistant + Matter + emulated_hue**, AdGuard Home SECONDARY DNS + adguardhome-sync, Immich ML (CUDA RTX 3060, :3003), Tdarr Node (pinned to the server version), Frigate, Subgen, Tailscale, backup job, Portainer Agent. Local AI (Ollama, LiteLLM, OpenWebUI) was removed in the consolidation; LiteLLM returns last, cloud-only, on Prime |
+| **⚡ Legion** | `192.168.0.150` | Ubuntu Server 26.04 LTS (Headless) | `/home/legion/apps/docker` | **Home Assistant + Matter + emulated_hue**, AdGuard Home SECONDARY DNS + adguardhome-sync, Immich ML (CUDA RTX 3060, :3003), Tdarr Node (pinned to the server version), go2rtc (loopback camera restream), Subgen, Tailscale, backup job, Portainer Agent. Local AI (Ollama, LiteLLM, OpenWebUI) was removed in the consolidation; LiteLLM returns last, cloud-only, on Prime |
 
 ---
 
@@ -223,7 +223,7 @@ Everything above about moving code applies to the **work laptop only**. On the M
   ⚠️ Vaultwarden `DOMAIN` and `JELLYFIN_PublishedServerUrl` are **single-valued** and still point at
   `krynet.cc`; the other names serve fine but generated links and the WebAuthn origin use that one.
 - 🔴 **`lan.kkasbi.in` is the canonical name; `krynet.cc` is a retained ALIAS — do not delete it.**
-  Every route in the Caddyfile serves both, 1:1 across all 43 routes. All configs, docs, scripts and
+  Every route in the Caddyfile serves both, 1:1 across all 44 routes. All configs, docs, scripts and
   dashboards reference `*.lan.kkasbi.in`; `krynet.cc` stays purely for mobile apps already configured
   against it. **Removing the `krynet.cc` host matchers would break those apps silently**, and it buys
   nothing — the wildcard cert is already issued and costs nothing to keep renewing.

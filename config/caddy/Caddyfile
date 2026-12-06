@@ -66,9 +66,18 @@
     }
 
     # Homepage (Fleet Command Dashboard)
-    @homepage host home.krynet.cc home.lan.kkasbi.in home.kkasbi.in dash.krynet.cc dash.kkasbi.in dash.lan.kkasbi.in
+    @homepage host home.krynet.cc home.lan.kkasbi.in home.kkasbi.in
     handle @homepage {
         reverse_proxy http://127.0.0.1:3075
+    }
+
+    # KryDash (container published on 127.0.0.1:8095 only). dash.* used to be a Homepage alias; Homepage stays on home.*.
+    # SSE (/events) must not be buffered: flush_interval -1.
+    @krydash host dash.krynet.cc dash.lan.kkasbi.in dash.kkasbi.in
+    handle @krydash {
+        reverse_proxy http://127.0.0.1:8095 {
+            flush_interval -1
+        }
     }
 
     # AdGuard Home Secondary (Legion)
@@ -170,12 +179,6 @@
     # =========================================================
     #  Legion (GPU Compute & Smart Home - Remote 192.168.0.150)
     # =========================================================
-
-    # Frigate NVR (AI Surveillance & WebRTC - Legion)
-    @frigate host frigate.krynet.cc frigate.lan.kkasbi.in nvr.krynet.cc nvr.lan.kkasbi.in frigate.kkasbi.in nvr.kkasbi.in
-    handle @frigate {
-        reverse_proxy http://192.168.0.150:5000
-    }
 
     # Subgen (Whisper AI Subtitle Engine - Legion)
     @subgen host subgen.krynet.cc subgen.lan.kkasbi.in subgen.kkasbi.in

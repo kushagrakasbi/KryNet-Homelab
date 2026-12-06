@@ -2,7 +2,7 @@
 
 > ### 📝 Updated 2026-11-28 — Legion now runs Home Assistant
 > Since the two-node consolidation Legion hosts **Home Assistant + Matter** (stack 88, `/home/legion/apps/docker/ha`), the **AdGuard secondary** + sync (stack 80),
-> and the GPU workloads: Immich ML, Tdarr node (pinned to the server version), Frigate, subgen. **Ollama, LiteLLM and OpenWebUI were removed**; sections below on
+> and the GPU workloads: Immich ML, Tdarr node (pinned to the server version), subgen. Frigate was removed 2026-12 (cameras: loopback go2rtc, `config/go2rtc/README.md`). **Ollama, LiteLLM and OpenWebUI were removed**; sections below on
 > local LLMs are historical. All Legion stacks are owned by Prime's Portainer (endpoint 12, ids 80–88).
 
 **KryNet AI, GPU & Supercomputing Engine | Ubuntu Server 26.04 LTS (Headless) | 192.168.0.150**

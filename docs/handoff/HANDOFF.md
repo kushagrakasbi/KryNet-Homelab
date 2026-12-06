@@ -1,6 +1,6 @@
 # 🔁 Agent handoff — start here
 
-**Last verified:** 2026-11-28 ~14:30 IST (just after the Home Assistant cutover), from the personal Mac.
+**Last verified:** 2026-12-02 ~22:30 IST (Gatus 46/46, Homepage revamp, sde evidence), from the personal Mac; the §2 table below was last fully re-measured 2026-11-28.
 Every figure below was measured then, not carried forward.
 > 📝 **DRAFT for the consolidation PR (3 → 2 nodes).** Agni's services are all moved; the box is still powered
 > on and idle until the owner's go (P8.1). Migration detail: the maintainer's private planning notes.
@@ -47,14 +47,16 @@ Compare its output with section 2. Anything new is either your first task or a c
 | | State |
 |---|---|
 | Nodes | **Prime** `192.168.0.100` (core, ingress, DNS, vault, monitoring, storage) + **Legion** `192.168.0.150` (Home Assistant, Matter, secondary DNS, GPU). 🔥 Agni `192.168.0.200` is **retired**: idle, powered on until P8.1 |
-| Containers | Prime **47/47** running · Legion **15** running · Gatus **39/39** |
+| Containers | Prime **47/47** running · Legion **15** running · Gatus **46/46** (2026-12-02, post-soak checks live) |
 | ZFS | all pools `ONLINE`, 0 errors; `orion` 76 %, `andromeda` 30 %, `boot-pool` 1 %. Boot SSD (single DRAM-less Crucial BX500) SMART **extended test passed** 2026-11-28. Prime had unclean boots on Nov 21 and 23 and has **no UPS data link** |
 | DNS | router primary `192.168.0.100`, secondary `192.168.0.150` (Legion AdGuard, synced from Prime). Rewrites → `192.168.0.100`. Cloudflare public: `*.kkasbi.in`/`*.lan.kkasbi.in` → `.100`, `*.krynet.cc` → `100.102.169.42`. Tailscale split DNS → `100.102.169.42` |
 | Ingress | Caddy on **Prime** (host network, `/mnt/andromeda/apps/caddy/Caddyfile`); `ha` upstream = `192.168.0.150:8123` |
-| GPU (Legion) | kernel hold + NVIDIA udev rule installed; `immich_machine_learning`, `tdarr-node-legion` (pinned **3.04.00**, same as the server), `subgen`, `frigate`, `nvidia_gpu_exporter` all `see the GPU` |
+| GPU (Legion) | kernel hold + NVIDIA udev rule installed; `immich_machine_learning`, `tdarr-node-legion` (pinned **3.04.00**, same as the server), `subgen`, `nvidia_gpu_exporter` all `see the GPU` |
 | Home Assistant | on **Legion** (stack 88, `2026.10.4`, Matter server pinned by digest, no Matter nodes commissioned) · 542 entities, 138 unavailable · 3/8 automations on · `protected` loads on · 41/49 integrations loaded (the other 8 are physically-off devices) · emulated_hue 13 lights · automatic backups daily, keep 7 |
 | Backups | `backup-prime`, `backup-legion` and the Healthchecks pings work again after the DNS fix; Vaultwarden has an atomic daily snapshot (TrueNAS cron 02:30). `RClone Agni` check is **paused** |
-| Backhaul | Legion ↔ Prime ~114 MB/s (wire-speed Gigabit) |
+| Backhaul | Legion ↔ Prime ~114 MB/s (wire-speed Gigabit; re-tested 2026-12-02, one 47.5 MB/s dip was a one-off) |
+| Cameras | go2rtc (stack 90, Legion, `127.0.0.1:8554`/`:1984` only) feeds HA; Frigate stopped **2026-12-02 23:22:27 IST**; tplink camera entities recovered, `alert_camera_down_6h` is on; KryNet dashboards are five tabs (Home, Rooms & Lights, Cameras, Energy, System) |
+| Homepage | v2.9.1 (pinned), two tabs, live config identical to `config/homepage/` (PR #95); rollback image `homepage:pre-2026-12-02` |
 | VPN & Downloaders / Audiobooks | unchanged: Gluetun + `vpn-watchdog`, Audiobookshelf, Chaptarr, Libation |
 
 ---
@@ -72,12 +74,17 @@ the `@pre-v3-20261128` ZFS snapshots and the shredded migration env after the so
 
 ### 3.3 Legion runs hot — chronic, partly hardware
 CPU 69–84 °C at load ~0.2–0.5 points at airflow. **Owner: physically inspect Legion** (vents, fans, dust).
-`fan_mode` cannot be changed on this model. Frigate cameras are paused (`enabled: false`) and `subgen` is idle until decided.
+`fan_mode` cannot be changed on this model. Frigate is removed (2026-12-02) and `subgen` is idle until decided.
 The rack strip that powers Legion also powers the Mac and the old Agni socket: if that strip drops, Legion goes with it.
 
 ### 3.4 Prime resilience (from the consolidation review)
 Prime now carries everything: unclean boots on Nov 21 and 23, single boot SSD, non-ECC RAM, no UPS data link.
 Open: memtest pass (owner), TrueNAS config export (owner), UPS USB/NUT (owner), mirror the boot pool (decision), scrubs. Plan P9.
+
+### 3.5 sde (SATA link) is still bad — fix due this weekend
+Link `ata5` stays at **1.5 Gbps** (1004 re-links in 23 h, `UDMA/33`); `Power_Cycle_Count` 20682 on 2026-12-02. Pools are ONLINE with 0 errors and the last scrubs (Nov 30) were clean.
+Owner replaces the cable/port this weekend, then runbook §4 (`ai-docs` sde cable-fix runbook) after a reviewer GO. **If not fixed by Sun Dec 6, Sunday's 23:00 scrubs are skipped** (owner yes, Dec 2; reviewer checks at 21:33).
+Scrub thresholds stay at **5** until clean scrubs on a good link. Do not touch `sde`, the scrub tasks or the thresholds without the reviewer.
 
 ---
 
@@ -88,9 +95,15 @@ Open: memtest pass (owner), TrueNAS config export (owner), UPS USB/NUT (owner), 
 | 1 | **Memory limits** on services in the stacks | Yes, but re-run the dry run first (data moved) — plan in [`PLAN.md`](PLAN.md#memory-limits-rollout) | dry run needed |
 | 2 | Pin the **Tdarr server** (media-stack, Prime) to `3.04.00`; move node and server together | Yes — a media-stack redeploy pulls images and can break the node again | Portainer PUT |
 | 3 | Delete 3 leftover GitHub branches (`chore/pr-workflow-connectivity-test`, `feat/media-pipeline-automation`, `fix/homepage-ha-widget-token`) | Yes | Git |
-| 4 | Resume Frigate detect + record | When Legion's cooling is fixed: delete the three `enabled: false` lines | edit live config + restart |
+| 4 | ~~Resume Frigate detect + record~~ | **Moot:** Frigate was removed 2026-12-02 (cameras are plain go2rtc + HA, no detection). Delete Frigate's data dir `legion:/home/legion/apps/docker/frigate` (about 145 MB) only on an explicit owner yes | Git / ssh |
 | 5 | Resume `subgen` | On-demand nightly window, or remove (decision D5) | `docker start subgen` |
 | 6 | Buy a 2nd SSD to mirror Prime's boot pool; Agni's future (cold spare or sell) | Yes / owner's call | purchase |
+
+Owner items from 2026-12-02 (no decision needed, nothing for an agent to do first):
+- **Enter the latest electricity bill** in `input_number.bill_units`, `input_number.bill_amount` and `input_datetime.bill_period_end` (Energy → Tariff on the hub). The bill period end is Aug 21, 103 days old, so `sensor.effective_energy_rate` and `sensor.metered_cost_today` publish unknown (they refuse a bill older than 60 days).
+- **Entrance Light** (`192.168.0.130`, `tuya_local`) and **Water Purifier** (`192.168.0.134`, WiZ) are off the LAN: check power and plugs.
+- **`binary_sensor.metered_plug_reading_stale` is a false positive**: it flags `sensor.ps5_current_consumption` because the PS5 is off and a constant 0.0 W never updates `last_updated`. A fix (use `last_reported`, or skip a plug whose switch is off) is a decision for the owner.
+- **Rack socket 4** (`switch.rack_strip_agni`, Agni retired) can be switched off once the owner confirms Agni is unplugged (P8.1).
 
 Also owner-only, no decision needed: §3.2 Wifi Socket power-cycle · §3.3 Legion airflow · rotate the credentials in git history
 (Portainer tokens first) and the Frigate RTSP password that leaked into a transcript · camera firmware on `.30`/`.87` ·
@@ -145,7 +158,7 @@ content is pushed through the API. Diff afterwards with `drift-check.sh`.
 | Gatus config | `prime:/mnt/orion/apps-config/gatus/config/config.yaml` — **hot-reloads**; the Gatus image has no shell |
 | AdGuard (Prime, origin) | `prime:/mnt/orion/apps-config/adguardhome/` · replica `legion:/home/legion/apps/docker/adguard/` (synced every 10 min) |
 | HA config | `legion:/home/legion/apps/docker/ha/config/` — `check_config` exits 0 on warnings, grep `WARNING`; HA native backups in `…/config/backups` |
-| Frigate config | `legion:/home/legion/apps/docker/frigate/config/config.yml` — credentials come from stack env |
+| go2rtc config | `legion:/home/legion/apps/docker/go2rtc/go2rtc.yaml` (repo `config/go2rtc/`) — loopback only, credentials come from stack env. Frigate's old dir `legion:/home/legion/apps/docker/frigate` is kept until the owner says to delete it |
 | Healthchecks DB | `prime:/mnt/orion/apps-config/healthchecks/config/hc.sqlite` — open with `?mode=ro` only |
 | Vaultwarden | `prime:/mnt/orion/apps-config/vaultwarden/` — daily atomic snapshot `db_YYYYMMDD_*.sqlite3` from TrueNAS cron job 1 (02:30, 14-day prune) |
 

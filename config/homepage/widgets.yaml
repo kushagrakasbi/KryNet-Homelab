@@ -22,7 +22,7 @@
       hourCycle: h23
 
 - resources:
-    label: TrueNAS Server
+    label: Prime
     cpu: true
     cputemp: true
     memory: true

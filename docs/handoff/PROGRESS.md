@@ -7,6 +7,35 @@ the source of truth for handoff.
 
 ---
 
+## 2026-12-02 (late) — Frigate removed, go2rtc on loopback, five-tab dashboards
+
+- **Frigate stopped at 23:22:27 IST on 2026-12-02** (owner yes; PR #96 has the runbook and the verification). It had been only a go2rtc restream since its cameras were disabled on 2026-10-02, and it published that restream (`:8554`) and its API (`:5000`) to the whole LAN. **go2rtc is Portainer stack 90 on Legion, loopback only** (`127.0.0.1:8554`, `:1984`, no webrtc module); camera credentials are stack env. Frigate's data directory is **kept until the owner says to delete it**; stack 87 is removed.
+- HA: the 3 generic cameras use the loopback restream and 3 new `camera.*_camera_sub` entities stream the substreams. Verified: `camera_proxy` 200 and a WebRTC answer for all 6, 0 Frigate entities, nothing listening on `192.168.0.150:8554/8555/5000/1984`, Gatus 45/45, `fleet-validate` HEALTHY.
+- **tplink cameras recovered** after the owner restarted them (Bedroom and Kids entries reloaded); all three privacy switches are available again and **`alert_camera_down_6h` is back on**.
+- **KryNet dashboards are five tabs** (hub and mobile): Home, Rooms & Lights, Cameras, Energy, System; camera views are subviews. Protected mains and the rack and Legion strips stay `more-info` readouts; no entity or automation changed.
+- **P11 baseline window is now Nov 30 00:00 → Dec 2 23:22 IST**, because stopping Frigate was P11.3.
+- **Owner items** (details in HANDOFF §4): enter the latest bill (`bill_units`, `bill_amount`, `bill_period_end`); Entrance Light `.130` and Water Purifier `.134` are off the LAN; the PS5 meter-stale false positive; Rack socket 4 (Agni) can be switched off once Agni is confirmed unplugged.
+
+---
+
+## 2026-12-02 — Gatus post-soak checks live, Homepage revamp, sde evidence
+
+- **Gatus #91 applied** (owner yes): config put as `568:568`, only the `gatus` container restarted. **46/46 passing** after two probe cycles, including the
+  Prometheus-based `Legion GPU (Driver)` check; `drift-check` 0, `fleet-validate` HEALTHY.
+- **Homepage revamp** (PR #95, applied live, owner yes): two tabs (Home, Admin), `siteMonitor` instead of `ping` (ICMP of the host only), dead cards removed
+  (OpenWebUI and LiteLLM until P12, Recyclarr, FlareSolverr), KryDash card, Prometheus widget, `dash.*` dropped from `HOMEPAGE_ALLOWED_HOSTS`.
+  Image pinned to **`v2.9.1`** (was `:latest` = v1.8.0, which predates the Jellyfin 10.12 auth fix, so the Jellyfin card was empty).
+  **Rollback:** image `homepage:pre-2026-12-02` (also `v1.8.0-pre-v2`) and the config copy `/mnt/orion/apps-config/homepage.bak-20261202T222747` on Prime.
+  Verified: 30/30 widget proxy calls 200, 35 siteMonitor checks 200, live files identical to the repo. Homepage takes 1-2 minutes to start after a redeploy (502 meanwhile).
+- **sde (WDC WD20EZBX on `ata5`) is still on a bad link.** Kernel ring buffer (23 h): **1004 "SATA link up" lines, all at 1.5 Gbps**, `UDMA/33`,
+  about one re-link a minute. `Power_Cycle_Count` **20682** (17279 on Nov 29 morning, 17401 at 15:06 that day); Reallocated, Pending and UDMA_CRC are 0.
+  Pools `orion` and `andromeda` ONLINE, 0 errors; both scrubs ran clean on Nov 30. No root-free route to the full kernel log: the evidence came from a short-lived privileged container.
+- **Owner fixes the cable this weekend.** If link5 is not back at 6.0 Gbps by Sun Dec 6, that Sunday's 23:00 scrubs are **skipped** (owner yes, Dec 2). The reviewer runs the check at 21:33 that day.
+  Scrub thresholds are **still 5** for both tasks (set back to 35 only after clean scrubs on a good link).
+- **Backhaul re-test:** 114.4, 114.2, 114.7 MB/s a minute apart. The 47.5 MB/s reading in `fleet-validate` was a one-off dip.
+
+---
+
 ## 2026-11-28 — Consolidation 3 → 2 nodes: Agni retired from service (Prime core, Legion Home Assistant)
 
 Full step-by-step log with evidence: `the maintainer's private planning notes`. Summary of what changed and how it was verified:

@@ -1,6 +1,6 @@
 services:
   homepage:
-    image: ghcr.io/gethomepage/homepage:latest
+    image: ghcr.io/gethomepage/homepage:v2.9.1
     container_name: homepage
     restart: unless-stopped
     volumes:
@@ -29,7 +29,7 @@ services:
       - HOMEPAGE_VAR_SONARR_KEY=${HOMEPAGE_VAR_SONARR_KEY}
       - HOMEPAGE_VAR_SPEEDTRACKER_PRIME_KEY=${HOMEPAGE_VAR_SPEEDTRACKER_PRIME_KEY}
       - HOMEPAGE_VAR_TRUENAS_SCALE_KEY=${HOMEPAGE_VAR_TRUENAS_SCALE_KEY}
-      - HOMEPAGE_ALLOWED_HOSTS=home.lan.kkasbi.in,dash.lan.kkasbi.in,home.kkasbi.in,dash.kkasbi.in,home.krynet.cc,dash.krynet.cc,127.0.0.1,127.0.0.1:3075,192.168.0.100,192.168.0.100:3075
+      - HOMEPAGE_ALLOWED_HOSTS=home.lan.kkasbi.in,home.kkasbi.in,home.krynet.cc,127.0.0.1,127.0.0.1:3075,192.168.0.100,192.168.0.100:3075
     ports:
       - "3075:3000"
     healthcheck:

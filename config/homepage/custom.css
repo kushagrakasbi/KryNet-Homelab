@@ -1,48 +1,43 @@
-/* KryNet Homepage Modern Custom Styling */
+/* KryNet Homepage: light polish only. */
 
-/* Smooth card transitions and subtle lift on hover */
-.service-card,
-div[class*="Service_card"],
-div[class*="Card_card"],
-div[class*="group flex flex-col"] {
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+/* Subtle card lift on hover (service cards only). */
+.service-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.service-card:hover,
-div[class*="Service_card"]:hover,
-div[class*="Card_card"]:hover,
-div[class*="group flex flex-col"]:hover {
-  transform: translateY(-3px) !important;
-  box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.1) !important;
+.service-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px -10px rgba(0, 0, 0, 0.5);
 }
 
-/* Polished status dot glow */
+/* Respect the reduced-motion preference: no movement at all. */
+@media (prefers-reduced-motion: reduce) {
+  .service-card {
+    transition: none;
+  }
+  .service-card:hover {
+    transform: none;
+  }
+}
+
+/* Status dot glow */
 span[class*="rounded-full"][class*="bg-emerald"],
 span[class*="rounded-full"][class*="bg-green"] {
-  box-shadow: 0 0 8px rgba(16, 185, 129, 0.6) !important;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
 }
 
-/* Subtle frosted-glass headers */
-div[class*="Header_header"],
-div[class*="header"] {
-  backdrop-filter: blur(8px) !important;
-}
-
-/* Clean rounded scrollbars */
+/* Slim scrollbars */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
-
 ::-webkit-scrollbar-track {
   background: transparent;
 }
-
 ::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.15);
   border-radius: 9999px;
 }
-
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.3);
 }

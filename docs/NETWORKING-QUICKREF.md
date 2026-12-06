@@ -51,7 +51,8 @@
 
 | Service | URL |
 |---------|-----|
-| Dashboard | `https://home.lan.kkasbi.in` |
+| Dashboard (Homepage) | `https://home.lan.kkasbi.in` |
+| Dashboard (KryDash, live health, PWA) | `https://dash.lan.kkasbi.in` (was a Homepage alias until 2026-11-29) |
 | Photos | `https://photos.lan.kkasbi.in` |
 | Media | `https://media.lan.kkasbi.in` |
 | Requests | `https://request.lan.kkasbi.in` |

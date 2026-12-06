@@ -125,18 +125,39 @@ OUT="$(
   fi
   rm -f /tmp/drift-caddy-$$
 
-  say "=== Frigate config (bind mount on Legion) ==="
-  if ssh -o ConnectTimeout=8 legion "cat /home/legion/apps/docker/frigate/config/config.yml" > /tmp/drift-frigate-$$ 2>/dev/null && [ -s /tmp/drift-frigate-$$ ]; then
-      if diff -q <(norm /tmp/drift-frigate-$$) <(norm "$REPO_ROOT/config/frigate/config.yml") >/dev/null; then
-          say "  ok    config/frigate/config.yml"
+  say "=== KryDash config (bind mount on Prime) ==="
+  if ssh -o ConnectTimeout=8 prime "cat /mnt/andromeda/apps/krydash/dashboard.yaml" > /tmp/drift-krydash-$$ 2>/dev/null && [ -s /tmp/drift-krydash-$$ ]; then
+      if diff -q <(norm /tmp/drift-krydash-$$) <(norm "$REPO_ROOT/config/krydash/dashboard.yaml") >/dev/null; then
+          say "  ok    config/krydash/dashboard.yaml"
       else
-          problem "DRIFT  config/frigate/config.yml"
-          [ "$QUIET" = 1 ] || diff <(norm /tmp/drift-frigate-$$) <(norm "$REPO_ROOT/config/frigate/config.yml") | head -12 | mask | sed 's/^/         /'
+          # It is a UI edit only when the LAST write was the editor. The editor writes dashboard.yaml.<ts>.bak
+          # and renames the new file in at the same moment; prime-put-file never makes a .bak. The .bak files
+          # outlive a sync, so their mere presence proves nothing: compare mtimes (one read-only ssh call).
+          kd_times=$(ssh -o ConnectTimeout=8 prime 'cd /mnt/andromeda/apps/krydash && y=$(stat -c %Y dashboard.yaml); b=$(ls -1 dashboard.yaml.*.bak 2>/dev/null | sort | tail -1); [ -n "$b" ] && b=$(stat -c %Y "$b"); echo "$y ${b:-0}"' 2>/dev/null || echo "0 0")
+          read -r kd_yaml kd_bak <<<"$kd_times"
+          if [ "${kd_bak:-0}" -gt 0 ] && [ "${kd_bak:-0}" -ge $(( ${kd_yaml:-0} - 5 )) ]; then
+              problem "DRIFT  config/krydash/dashboard.yaml: KryDash config edited in the UI; sync it into git (docs/KRYDASH.md 'Sync a UI edit into git'). Do NOT push the repo copy over it."
+          else
+              problem "DRIFT  config/krydash/dashboard.yaml"
+          fi
       fi
   else
-      problem "UNCHECKED config/frigate/config.yml: could not read live file"
+      problem "UNCHECKED config/krydash/dashboard.yaml: could not read live file"
   fi
-  rm -f /tmp/drift-frigate-$$
+  rm -f /tmp/drift-krydash-$$
+
+  say "=== go2rtc config (bind mount on Legion) ==="
+  if ssh -o ConnectTimeout=8 legion "cat /home/legion/apps/docker/go2rtc/go2rtc.yaml" > /tmp/drift-go2rtc-$$ 2>/dev/null && [ -s /tmp/drift-go2rtc-$$ ]; then
+      if diff -q <(norm /tmp/drift-go2rtc-$$) <(norm "$REPO_ROOT/config/go2rtc/go2rtc.yaml") >/dev/null; then
+          say "  ok    config/go2rtc/go2rtc.yaml"
+      else
+          problem "DRIFT  config/go2rtc/go2rtc.yaml"
+          [ "$QUIET" = 1 ] || diff <(norm /tmp/drift-go2rtc-$$) <(norm "$REPO_ROOT/config/go2rtc/go2rtc.yaml") | head -12 | mask | sed 's/^/         /'
+      fi
+  else
+      problem "UNCHECKED config/go2rtc/go2rtc.yaml: could not read live file"
+  fi
+  rm -f /tmp/drift-go2rtc-$$
 
   say "=== Home Assistant configs (bind mount on Legion) ==="
   for f in configuration.yaml automations.yaml scripts.yaml scenes.yaml; do
