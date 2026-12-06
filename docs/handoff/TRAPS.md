@@ -28,12 +28,17 @@ Format: *what you see* → *what is true* → *what to do*. Add a row when you h
 | A tool call was reported **rejected** by the user | It may have **executed anyway** (a live Caddyfile was rewritten and reloaded) | Re-read live state before assuming nothing happened |
 | A long-lived container works, then loops after a restart | It was running on an old connection; a fresh start does the version check (Tdarr node 3.01 vs server 3.04) | Pin node and server to the same version and move them together |
 | `rm` of a file you did not create in `/dev/shm` fails | `/dev/shm` is sticky and the file is root-owned, so only root (or its owner) can delete it | Needs the owner's sudo; leave it if small |
+| `smartctl` self-test status `(0) … completed without error` | **Ambiguous**: it also means "no self-test has ever been run" (or that a test was abandoned). `sde` looked finished while its long test had been abandoned by a link fault | Read the self-test **log** (`smartctl -l selftest`): a real long test shows an `Extended offline` entry |
+| On TrueNAS `journalctl` as `truenas_admin` returns a handful of lines, so "0 kernel errors" is false | Kernel/ata messages need root | Read `dmesg` as root through a privileged container (e.g. an alpine container with `--privileged`) or the TrueNAS UI before declaring a disk healthy |
 
 ## GPU / Legion
 
 | You see | Truth | Do |
 |---|---|---|
-| Host `nvidia-smi` fine, Prometheus GPU target `up` | Containers may have **lost the GPU** (`NVML: Unknown Error`) after any `daemon-reload`; the exporter answers 200 with no GPU metrics | `fleet-validate.sh` checks inside each container; the udev rule prevents it |
+| Host `nvidia-smi` fine, Prometheus GPU target `up` | `DeviceRequests`-only containers **lose the GPU** (`NVML: Unknown Error`) after a `daemon-reload`; the exporter answers 200 with no GPU metrics | `fleet-validate.sh` checks inside each container; explicit `devices:` prevent it (the udev rule does not) |
+| `/dev/char/<maj:min>` links present → "protected" | They vanished mid-uptime and the udev rule only fires at driver load, so it is **a disproved fix** (the rule file is still installed on Legion; harmless, not relied on) | Explicit `devices:` in the stack. Frigate always had them and kept the GPU through the reload |
+| A file staged in Legion's `/tmp` for the owner | Ubuntu clears `/tmp` files older than ~10 days | Stage somewhere durable, or re-stage before asking |
+| `for s in "a b c"; do set -- $s` passes ONE argument | zsh does not word-split unquoted variables | Spell the arguments out, or use `${=s}` |
 | All GPU containers dead after a reboot | New kernel without its precompiled NVIDIA module (no-dkms driver) | Install `linux-modules-nvidia-…-generic`; the kernel hold prevents recurrence |
 | `echo 4 > …/fan_mode` succeeded | This model ignores it; reads back 0 | Cooling is physical, not a sysfs knob |
 | Legion's clock is 5.5 h off | Legion is UTC, the others IST | `timedatectl` says synchronised |

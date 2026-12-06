@@ -1,6 +1,6 @@
 # /mnt/orion/apps-config/homepage/settings.yaml (on Prime)
 
-title: KryNet Homelab
+title: KryNet
 theme: dark
 color: slate
 headerStyle: boxedWidgets
@@ -9,43 +9,58 @@ target: _blank
 iconStyle: theme
 useEqualHeights: true
 cardBlur: md
+hideVersion: true
 
+quicklaunch:
+  searchDescriptions: true
+  hideVisitURL: false
+
+# Two tabs: Home (household and the fleet at a glance) and Admin (operations). Header widgets show on both.
 layout:
-  # --- ROW 1: Media Ecosystem (Primary Hub) ---
   - Media:
+      tab: Home
       style: row
-      columns: 3
+      columns: 4
       icon: mdi-multimedia
 
-  # --- ROW 2: Infrastructure & Networking ---
-  - Core Infrastructure:
+  - Home:
+      tab: Home
       style: row
-      columns: 5
-      icon: mdi-server
-      
-  - Network Tools:
-      style: row
-      columns: 5
-      icon: mdi-access-point-network
-
-  # --- ROW 3: Smart Home, AI & Productivity ---
-  - Smart Home & AI:
-      style: row
-      columns: 5
+      columns: 3
       icon: mdi-home-automation
 
-  - Productivity:
+  - Fleet:
+      tab: Home
       style: row
-      columns: 2
-      icon: mdi-file-document-outline
+      columns: 4
+      icon: mdi-server-network
 
-  # --- ROW 4: Automation Pipeline & Download Engines ---
-  - Automation:
+  - Media Pipeline:
+      tab: Admin
       style: row
-      columns: 6
-      icon: mdi-robot
+      columns: 3
+      icon: mdi-pipe
 
   - Downloads:
+      tab: Admin
       style: row
       columns: 2
       icon: mdi-download
+
+  - Files and Reading:
+      tab: Admin
+      style: row
+      columns: 3
+      icon: mdi-folder-text
+
+  - Monitoring:
+      tab: Admin
+      style: row
+      columns: 3
+      icon: mdi-chart-line
+
+  - Network:
+      tab: Admin
+      style: row
+      columns: 4
+      icon: mdi-access-point-network

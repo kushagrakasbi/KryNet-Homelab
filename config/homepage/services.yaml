@@ -2,8 +2,8 @@
     - Jellyfin:
         icon: jellyfin.svg
         href: https://media.lan.kkasbi.in
-        description: Media Server
-        ping: http://192.168.0.100:8096
+        description: Movies and TV
+        siteMonitor: http://192.168.0.100:8096
         server: docker
         container: jellyfin
         widget:
@@ -13,12 +13,13 @@
           version: 2
           enableBlocks: true
           enableNowPlaying: true
+          fields: ["movies", "series", "episodes"]
 
     - Immich:
         icon: immich.svg
         href: https://photos.lan.kkasbi.in
-        description: Photos & Memories
-        ping: http://192.168.0.100:2283
+        description: Photo library
+        siteMonitor: http://192.168.0.100:2283
         server: docker
         container: immich_server
         widget:
@@ -30,32 +31,71 @@
     - Audiobookshelf:
         icon: sh-audiobookshelf
         href: https://abs.lan.kkasbi.in
-        description: Audiobooks and Podcasts
-        ping: http://192.168.0.100:13378
+        description: Audiobooks and podcasts
+        siteMonitor: http://192.168.0.100:13378
         server: docker
         container: audiobookshelf
         widget:
             type: audiobookshelf
             url: http://192.168.0.100:13378
             key: {{HOMEPAGE_VAR_AUDIOBOOKSHELF_KEY}}
+            fields: ["books", "booksDuration", "podcasts"]
 
+    - Seerr:
+        icon: seerr.svg
+        href: https://request.lan.kkasbi.in
+        description: Media requests
+        siteMonitor: http://192.168.0.100:5055
+        server: docker
+        container: seerr
+        widget:
+          type: seerr
+          url: http://192.168.0.100:5055
+          key: {{HOMEPAGE_VAR_SEERR_KEY}}
 
-- Core Infrastructure:
-    - TrueNAS Scale:
+- Home:
+    - Home Assistant:
+        icon: home-assistant.svg
+        href: https://ha.lan.kkasbi.in
+        description: Home automation (Legion)
+        siteMonitor: http://192.168.0.150:8123
+        widget:
+            type: homeassistant
+            url: http://192.168.0.150:8123
+            key: {{HOMEPAGE_VAR_HA_TOKEN}}
+
+    - Nucleus:
+        icon: /images/nucleus.png
+        href: https://finance.lan.kkasbi.in
+        description: Family finance
+        siteMonitor: http://192.168.0.100:8081/api/v1/health
+        server: docker
+        container: nucleus
+
+    - Vaultwarden:
+        icon: vaultwarden.svg
+        href: https://vault.lan.kkasbi.in
+        description: Passwords
+        siteMonitor: http://192.168.0.100:8222
+        server: docker
+        container: vaultwarden
+
+- Fleet:
+    - TrueNAS:
         icon: truenas.svg
         href: https://server.lan.kkasbi.in
-        description: Prime NAS OS
-        ping: http://192.168.0.100:88
+        description: Storage server (Prime)
+        siteMonitor: http://192.168.0.100:88
         widget:
           type: truenas
           url: https://192.168.0.100:444
           key: {{HOMEPAGE_VAR_TRUENAS_SCALE_KEY}}
 
-    - Portainer (Unified):
+    - Portainer:
         icon: portainer.svg
         href: https://portainer.lan.kkasbi.in
-        description: Prime & Legion Docker Mgmt
-        ping: https://192.168.0.100:9443
+        description: Containers on both nodes
+        siteMonitor: https://192.168.0.100:9443
         server: docker
         container: ix-portainer-portainer-1
         widget:
@@ -64,106 +104,22 @@
           env: 2
           key: {{HOMEPAGE_VAR_PORTAINER_PRIME_KEY}}
 
-    - Gatus Status:
+    - Gatus:
         icon: sh-gatus
         href: https://status.lan.kkasbi.in
-        description: Uptime Monitoring
-        ping: http://192.168.0.100:3001
+        description: Uptime checks
+        siteMonitor: http://192.168.0.100:3001
         server: docker
         container: gatus
         widget:
             type: gatus
             url: http://192.168.0.100:3001
 
-    - Healthchecks:
-        icon: sh-healthchecks
-        href: https://hc.lan.kkasbi.in
-        description: Backup Monitoring
-        ping: http://192.168.0.100:8000
-        server: docker
-        container: healthchecks
-
-    - Grafana:
-        icon: grafana.svg
-        href: https://grafana.lan.kkasbi.in
-        description: Metrics Dashboard
-        ping: http://192.168.0.100:3000
-        server: docker
-        container: grafana
-
-    - Prometheus:
-        icon: prometheus.svg
-        href: https://prom.lan.kkasbi.in
-        description: Metrics DB
-        ping: http://192.168.0.100:9090
-        server: docker
-        container: prometheus
-
-    - Gotify:
-        icon: gotify.svg
-        href: https://notify.lan.kkasbi.in
-        description: Notifications
-        ping: http://192.168.0.100:8091
-        server: docker
-        container: gotify
-
-    - Vaultwarden:
-        icon: vaultwarden.svg
-        href: https://vault.lan.kkasbi.in
-        description: Password Vault
-        ping: http://192.168.0.100:8222
-        server: docker
-        container: vaultwarden
-
-    - Copyparty:
-        icon: sh-copyparty
-        href: https://file.lan.kkasbi.in
-        description: File Server
-        ping: http://192.168.0.100:3923
-        server: docker
-        container: copyparty
-
-- Network Tools:
-    - AdGuard (Legion):
-        icon: adguard-home.svg
-        href: https://adguard2.lan.kkasbi.in
-        ping: http://192.168.0.150:7000
-        widget:
-          type: adguard
-          url: http://192.168.0.150:7000
-          username: {{HOMEPAGE_VAR_ADGUARD_LEGION_USERNAME}}
-          password: {{HOMEPAGE_VAR_ADGUARD_LEGION_PASSWORD}}
-
-    - AdGuard (Prime):
-        icon: adguard-home.svg
-        href: https://adguard.lan.kkasbi.in
-        ping: http://192.168.0.100:7000
-        server: docker
-        container: adguardhome
-        widget:
-          type: adguard
-          url: http://192.168.0.100:7000
-          username: {{HOMEPAGE_VAR_ADGUARD_PRIME_USERNAME}}
-          password: {{HOMEPAGE_VAR_ADGUARD_PRIME_PASSWORD}}
-
-    - AdGuard Sync:
-        icon: sh-adguardhome-sync
-        href: https://adsync.lan.kkasbi.in
-        description: Sync Tool (Legion)
-        ping: http://192.168.0.150:8082
-
-    - Dozzle Logs:
-        icon: dozzle.svg
-        href: https://logs.lan.kkasbi.in
-        description: Fleet Container Logs
-        ping: http://192.168.0.100:8088
-        server: docker
-        container: dozzle
-
-    - SpeedTracker (Prime):
+    - Speed Tracker:
         icon: sh-speedtest-tracker
         href: https://speed.lan.kkasbi.in
-        ping: http://192.168.0.100:8093
+        description: Speed history
+        siteMonitor: http://192.168.0.100:8093
         server: docker
         container: speedtest-tracker
         widget:
@@ -171,94 +127,14 @@
             url: http://192.168.0.100:8093
             version: 1
             key: {{HOMEPAGE_VAR_SPEEDTRACKER_PRIME_KEY}}
-            bitratePrecision: 3
+            bitratePrecision: 0
 
-    - OpenSpeedTest (Prime):
-        icon: openspeedtest.svg
-        href: https://ospt.lan.kkasbi.in
-        ping: http://192.168.0.100:8992
-        server: docker
-        container: openspeedtest
-
-- Smart Home & AI:
-    - Home Assistant:
-        icon: home-assistant.svg
-        href: https://ha.lan.kkasbi.in
-        description: Automation Hub (Legion)
-        ping: http://192.168.0.150:8123
-        widget:
-            type: homeassistant
-            url: http://192.168.0.150:8123
-            key: {{HOMEPAGE_VAR_HA_TOKEN}}
-
-    - Frigate NVR:
-        icon: frigate.svg
-        href: https://nvr.lan.kkasbi.in
-        description: AI Video NVR (Legion)
-        ping: http://192.168.0.150:5000
-        widget:
-            type: frigate
-            url: http://192.168.0.150:5000
-
-    - OpenWebUI:
-        icon: sh-open-webui
-        href: https://ow.lan.kkasbi.in
-        description: AI Chat Interface (Prime)
-        ping: http://192.168.0.100:3999
-        server: docker
-        container: openwebui
-
-    - LiteLLM:
-        icon: sh-litellm
-        href: https://litellm.lan.kkasbi.in
-        description: Cloud LLM Gateway (Prime)
-        ping: http://192.168.0.100:4000/health/liveliness
-        server: docker
-        container: litellm
-
-- Productivity:
-    - Nucleus:
-        icon: /images/nucleus.png
-        href: https://finance.lan.kkasbi.in
-        description: Personal & Family Finance Core
-        ping: http://192.168.0.100:8081/api/v1/health
-        server: docker
-        container: nucleus
-
-    - Paperless-NGX:
-        icon: paperless-ngx.svg
-        href: https://docs.lan.kkasbi.in
-        description: Document Management
-        ping: http://192.168.0.100:8089
-        server: docker
-        container: paperless-webserver
-
-    - FreshRSS:
-        icon: freshrss.svg
-        href: https://rss.lan.kkasbi.in
-        description: RSS Reader
-        ping: http://192.168.0.100:8086
-        server: docker
-        container: freshrss
-
-- Automation:
-    - Seerr:
-        icon: seerr.svg
-        href: https://request.lan.kkasbi.in
-        description: Media Requests (v3.4.1)
-        ping: http://192.168.0.100:5055
-        server: docker
-        container: seerr
-        widget:
-          type: seerr
-          url: http://192.168.0.100:5055
-          key: {{HOMEPAGE_VAR_SEERR_KEY}}
-
+- Media Pipeline:
     - Sonarr:
         icon: sonarr.svg
         href: https://sonarr.lan.kkasbi.in
-        description: TV Shows
-        ping: http://192.168.0.100:8989
+        description: TV library
+        siteMonitor: http://192.168.0.100:8989/ping
         server: docker
         container: sonarr
         widget:
@@ -269,8 +145,8 @@
     - Radarr:
         icon: radarr.svg
         href: https://radarr.lan.kkasbi.in
-        description: Movies
-        ping: http://192.168.0.100:7878
+        description: Movie library
+        siteMonitor: http://192.168.0.100:7878/ping
         server: docker
         container: radarr
         widget:
@@ -278,11 +154,23 @@
           url: http://192.168.0.100:7878
           key: {{HOMEPAGE_VAR_RADARR_KEY}}
 
+    - Prowlarr:
+        icon: prowlarr.svg
+        href: https://indexer.lan.kkasbi.in
+        description: Indexers
+        siteMonitor: http://192.168.0.100:9696/ping
+        server: docker
+        container: prowlarr
+        widget:
+            type: prowlarr
+            url: http://192.168.0.100:9696
+            key: {{HOMEPAGE_VAR_PROWLARR_KEY}}
+
     - Bazarr:
         icon: bazarr.svg
         href: https://bazarr.lan.kkasbi.in
-        description: Subtitles & Whisper AI
-        ping: http://192.168.0.100:6767
+        description: Subtitles
+        siteMonitor: http://192.168.0.100:6767
         server: docker
         container: bazarr
         widget:
@@ -293,80 +181,52 @@
     - Chaptarr:
         icon: readarr.svg
         href: https://chaptarr.lan.kkasbi.in
-        description: Audiobooks & Books
-        ping: http://192.168.0.100:8789
+        description: Books and audiobooks
+        siteMonitor: http://192.168.0.100:8789/ping
         server: docker
         container: chaptarr
-
-    - Recyclarr:
-        icon: sh-recyclarr
-        href: https://recyclarr.dev
-        description: TRaSH Guides Sync
-        ping: http://192.168.0.100:8989
-        server: docker
-        container: recyclarr
-
-    - Prowlarr:
-        icon: prowlarr.svg
-        href: https://indexer.lan.kkasbi.in
-        description: Indexers
-        ping: http://192.168.0.100:9696
-        server: docker
-        container: prowlarr
-        widget:
-            type: prowlarr
-            url: http://192.168.0.100:9696
-            key: {{HOMEPAGE_VAR_PROWLARR_KEY}}
-
-    - Studio Hub:
-        icon: sh-whisparr
-        href: https://whisparr.lan.kkasbi.in
-        description: Digital Asset Archive
-        ping: http://192.168.0.100:6969
-        server: docker
-        container: whisparr
-
-    - Jellystat:
-        icon: sh-jellystat
-        href: https://jellystat.lan.kkasbi.in
-        description: Viewing Analytics
-        ping: http://192.168.0.100:3005
-        server: docker
-        container: jellystat
 
     - Tdarr:
         icon: sh-tdarr
         href: https://tdarr.lan.kkasbi.in
-        description: Transcoding Pipeline
-        ping: http://192.168.0.100:8267
+        description: Transcoding
+        siteMonitor: http://192.168.0.100:8267
         server: docker
         container: tdarr-server
         widget:
           type: tdarr
           url: http://192.168.0.100:8267
 
+    - Jellystat:
+        icon: sh-jellystat
+        href: https://jellystat.lan.kkasbi.in
+        description: Viewing statistics
+        siteMonitor: http://192.168.0.100:3005
+        server: docker
+        container: jellystat
+
+    - Studio Hub:
+        icon: sh-whisparr
+        href: https://whisparr.lan.kkasbi.in
+        description: Archive library
+        siteMonitor: http://192.168.0.100:6969/ping
+        server: docker
+        container: whisparr
+
     - Immich Power Tools:
         icon: sh-immich-power-tools
         href: http://192.168.0.100:8001
-        description: Bulk Library Edits
-        ping: http://192.168.0.100:8001
+        description: Bulk photo edits
+        siteMonitor: http://192.168.0.100:8001
         server: docker
         container: immich_power_tools
-
-    - FlareSolverr:
-        icon: sh-flaresolverr
-        href: https://flare.lan.kkasbi.in
-        description: Captcha Solver
-        ping: http://192.168.0.100:8191
-        server: docker
-        container: flaresolverr
 
 - Downloads:
     - SABnzbd:
         icon: sabnzbd.svg
         href: https://nzb.lan.kkasbi.in
-        description: Usenet (Tier 1)
-        ping: http://192.168.0.100:8085
+        description: Usenet downloads
+        siteMonitor: http://192.168.0.100:8085
         server: docker
         container: sabnzbd
         widget:
@@ -377,8 +237,8 @@
     - qBittorrent:
         icon: qbittorrent.svg
         href: https://qb.lan.kkasbi.in
-        description: Torrents (Tier 2)
-        ping: http://192.168.0.100:8080
+        description: Torrent downloads
+        siteMonitor: http://192.168.0.100:8080
         server: docker
         container: qbittorrent
         widget:
@@ -386,3 +246,120 @@
           url: http://192.168.0.100:8080
           username: {{HOMEPAGE_VAR_QBITTORRENT_USERNAME}}
           password: {{HOMEPAGE_VAR_QBITTORRENT_PASSWORD}}
+
+- Files and Reading:
+    - Paperless:
+        icon: paperless-ngx.svg
+        href: https://docs.lan.kkasbi.in
+        description: Documents
+        siteMonitor: http://192.168.0.100:8089
+        server: docker
+        container: paperless-webserver
+
+    - Copyparty:
+        icon: sh-copyparty
+        href: https://file.lan.kkasbi.in
+        description: File sharing
+        siteMonitor: http://192.168.0.100:3923
+        server: docker
+        container: copyparty
+
+    - FreshRSS:
+        icon: freshrss.svg
+        href: https://rss.lan.kkasbi.in
+        description: News feeds
+        siteMonitor: http://192.168.0.100:8086
+        server: docker
+        container: freshrss
+
+- Monitoring:
+    - Healthchecks:
+        icon: sh-healthchecks
+        href: https://hc.lan.kkasbi.in
+        description: Backup heartbeats
+        siteMonitor: http://192.168.0.100:8000
+        server: docker
+        container: healthchecks
+
+    - Grafana:
+        icon: grafana.svg
+        href: https://grafana.lan.kkasbi.in
+        description: Dashboards
+        siteMonitor: http://192.168.0.100:3000
+        server: docker
+        container: grafana
+
+    - Prometheus:
+        icon: prometheus.svg
+        href: https://prom.lan.kkasbi.in
+        description: Metrics
+        siteMonitor: http://192.168.0.100:9090
+        server: docker
+        container: prometheus
+        widget:
+          type: prometheus
+          url: http://192.168.0.100:9090
+
+    - Gotify:
+        icon: gotify.svg
+        href: https://notify.lan.kkasbi.in
+        description: Notifications
+        siteMonitor: http://192.168.0.100:8091
+        server: docker
+        container: gotify
+
+    - Dozzle:
+        icon: dozzle.svg
+        href: https://logs.lan.kkasbi.in
+        description: Container logs
+        siteMonitor: http://192.168.0.100:8088
+        server: docker
+        container: dozzle
+
+    - KryDash:
+        icon: mdi-view-dashboard
+        href: https://dash.lan.kkasbi.in
+        description: 
+        siteMonitor: https://dash.lan.kkasbi.in/api/healthz
+        server: docker
+        container: krydash
+
+- Network:
+    - AdGuard Prime:
+        icon: adguard-home.svg
+        href: https://adguard.lan.kkasbi.in
+        description: DNS, primary (Prime)
+        siteMonitor: http://192.168.0.100:7000
+        server: docker
+        container: adguardhome
+        widget:
+          type: adguard
+          url: http://192.168.0.100:7000
+          username: {{HOMEPAGE_VAR_ADGUARD_PRIME_USERNAME}}
+          password: {{HOMEPAGE_VAR_ADGUARD_PRIME_PASSWORD}}
+
+    - AdGuard Legion:
+        icon: adguard-home.svg
+        href: https://adguard2.lan.kkasbi.in
+        description: DNS, secondary (Legion)
+        siteMonitor: http://192.168.0.150:7000
+        widget:
+          type: adguard
+          url: http://192.168.0.150:7000
+          username: {{HOMEPAGE_VAR_ADGUARD_LEGION_USERNAME}}
+          password: {{HOMEPAGE_VAR_ADGUARD_LEGION_PASSWORD}}
+
+    - AdGuard Sync:
+        icon: sh-adguardhome-sync
+        href: https://adsync.lan.kkasbi.in
+        description: DNS sync (Legion)
+        # No siteMonitor: it answers 401 to every request (basic auth), which Homepage shows as down.
+        # Gatus checks it instead.
+
+    - OpenSpeedTest:
+        icon: openspeedtest.svg
+        href: https://ospt.lan.kkasbi.in
+        description: LAN speed test
+        siteMonitor: http://192.168.0.100:8992
+        server: docker
+        container: openspeedtest

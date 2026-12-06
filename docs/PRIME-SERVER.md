@@ -485,6 +485,22 @@ Real-time log streaming for Prime containers.
 
 ---
 
+## 🔔 TrueNAS alert services (P9.8)
+
+Pool, SMART, scrub, cloud-sync and application alerts raised by TrueNAS itself (separate from Gatus, which watches services).
+
+| Service | Type | Level | State |
+|---|---|---|---|
+| **Discord (KryNet alerts)** | Slack-compatible webhook | WARNING | ✅ **works** (created 2026-11-29, id 3; `alertservice.test` returned true at 13:56 IST). The URL is the same Discord webhook Gatus uses, with `/slack` appended (Discord accepts Slack-format payloads there) |
+| E-Mail | Mail | WARNING | ⚠️ **dead, left as is**: empty recipient, and `mail.config` has no from-address or server |
+| SNMP Trap | SNMPTrap | WARNING | ⚠️ **dead, left as is**: points at `localhost:162` |
+
+- **Where the webhook value lives:** the Portainer env of the `monitoring-stack` (Gatus) and, copied by API, in TrueNAS's alert-service config. It is never in git. Rotating the webhook means updating both (Gatus env and `alertservice.update` on id 3).
+- **Gatus alerting is separate and unchanged** (Gotify + Discord per check).
+- **Test without printing the value:** `alertservice.test` with the stored service config sends one message. Do it only when asked; each call posts to the channel.
+- **Known noise:** `CloudSyncTaskFailed` for "pCloud - /mnt/orion/apps-config" repeats nightly because live log files change during the copy (all files transfer, 5 fail). Fix after the soak: sync from a snapshot, not the live directory.
+- **Reverse it:** delete service id 3 (`alertservice.delete`); nothing else depends on it.
+
 ## 💾 Backup Configuration
 
 ### Rclone to pCloud

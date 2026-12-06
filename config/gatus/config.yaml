@@ -177,10 +177,17 @@ endpoints:
         failure-threshold: 2
         minimum-reminder-interval: 30m
 
-  # Paused intentionally until camera cooling / GPU TensorRT detector is enabled:
-  # - name: "Frigate NVR"
-  #   group: "Smart Home"
-  #   url: "http://192.168.0.150:5000/api/version"
+  # adguardhome-sync keeps Legion's DNS config equal to Prime's (origin). Its web UI sits behind basic auth, so a
+  # healthy process answers 401; a dead one refuses the connection. No credential is stored in this file.
+  - name: "AdGuard Sync (Legion)"
+    group: "Smart Home"
+    url: "http://192.168.0.150:8082"
+    interval: 5m
+    conditions:
+      - "[STATUS] == 401"
+    alerts:
+      - type: gotify
+      - type: discord
 
   # =================================================
   # 🍿 MEDIA & PHOTOS (Standard tier — uses defaults)
@@ -246,6 +253,20 @@ endpoints:
     alerts:
       - type: gotify
       - type: discord
+
+  - name: "Immich Power Tools"
+    group: "Media"
+    url: "http://192.168.0.100:8001"
+    interval: 5m
+    conditions:
+      - "[STATUS] == 200"
+    alerts:
+      - type: gotify
+        provider-override:
+          priority: 2   # silent tier
+      - type: discord
+        failure-threshold: 5
+        minimum-reminder-interval: 3h
 
   # =================================================
   # 🏴‍☠️ ARR STACK (Standard tier — uses defaults)
@@ -326,7 +347,7 @@ endpoints:
 
   # DISABLED until P12 (consolidation): ai-web stack is stopped on Prime
   # - name: "LiteLLM Gateway"
-  #   group: "AI Stack"
+  #   group: "AI Gateway"
   #   url: "http://192.168.0.100:4000/health/liveness"
   #   interval: 2m
   #   conditions:
@@ -337,7 +358,7 @@ endpoints:
 
   # DISABLED until P12 (consolidation): ai-web stack is stopped on Prime
   # - name: "OpenWebUI"
-  #   group: "AI Stack"
+  #   group: "AI Gateway"
   #   url: "http://192.168.0.100:3999"
   #   interval: 2m
   #   conditions:
@@ -347,7 +368,7 @@ endpoints:
   #     - type: discord
 
   - name: "Immich ML Node (CUDA)"
-    group: "AI Stack"
+    group: "GPU Workloads"
     url: "http://192.168.0.150:3003/ping"
     interval: 2m
     conditions:
@@ -356,15 +377,17 @@ endpoints:
       - type: gotify
       - type: discord
 
-  # The exporter answers 200 with NO GPU metrics when the driver is gone or a container lost
-  # the device (2026-09-30), so the body is what proves the GPU is reachable.
+  # P11.6: Gatus used to GET the exporter's /metrics every 2 minutes, and each hit wakes the GPU. It now asks
+  # Prometheus instead, which already scrapes the exporter on its own schedule, so Gatus adds no wake-ups.
+  # The body-level proof is kept: the exporter answers 200 with NO GPU metrics when the driver is gone or a
+  # container lost the device (2026-09-30), and then the series is absent and this query returns one result.
   - name: "Legion GPU (Driver)"
-    group: "AI Stack"
-    url: "http://192.168.0.150:9835/metrics"
-    interval: 2m
+    group: "Core"
+    url: "http://192.168.0.100:9090/api/v1/query?query=absent_over_time%28nvidia_smi_temperature_gpu%7Binstance%3D~%22192.168.0.150%3A.%2A%22%7D%5B5m%5D%29"
+    interval: 5m
     conditions:
       - "[STATUS] == 200"
-      - "[BODY] == pat(*nvidia_smi_temperature_gpu*)"
+      - "len([BODY].data.result) == 0"
     alerts:
       - type: gotify
       - type: discord
@@ -448,9 +471,36 @@ endpoints:
         failure-threshold: 5
         minimum-reminder-interval: 3h
 
+  - name: "KryDash"
+    group: "Dashboards"
+    url: "https://dash.lan.kkasbi.in/api/healthz"
+    interval: 5m
+    conditions:
+      - "[STATUS] == 200"
+      - "[BODY].status == ok"
+    alerts:
+      - type: gotify
+      - type: discord
+        failure-threshold: 5
+        minimum-reminder-interval: 3h
+
   - name: "Speedtest Tracker"
     group: "Dashboards"
     url: "http://192.168.0.100:8093"
+    interval: 5m
+    conditions:
+      - "[STATUS] == 200"
+    alerts:
+      - type: gotify
+        provider-override:
+          priority: 2   # silent tier
+      - type: discord
+        failure-threshold: 5
+        minimum-reminder-interval: 3h
+
+  - name: "OpenSpeedTest"
+    group: "Dashboards"
+    url: "http://192.168.0.100:8992"
     interval: 5m
     conditions:
       - "[STATUS] == 200"
@@ -558,3 +608,30 @@ endpoints:
       - type: discord
         failure-threshold: 5
         minimum-reminder-interval: 3h
+
+  - name: "Grafana"
+    group: "Admin"
+    url: "http://192.168.0.100:3000/api/health"
+    interval: 5m
+    conditions:
+      - "[STATUS] == 200"
+      - "[BODY].database == ok"
+    alerts:
+      - type: gotify
+        provider-override:
+          priority: 2   # silent tier
+      - type: discord
+        failure-threshold: 5
+        minimum-reminder-interval: 3h
+
+  # Healthchecks is what tells us a backup stopped, so it is standard tier, not silent. /api/v3/status/ is its own health endpoint (returns OK).
+  - name: "Healthchecks"
+    group: "Admin"
+    url: "http://192.168.0.100:8000/api/v3/status/"
+    interval: 5m
+    conditions:
+      - "[STATUS] == 200"
+      - "[BODY] == OK"
+    alerts:
+      - type: gotify
+      - type: discord

@@ -8,6 +8,9 @@
 
 ---
 
+
+- KRYDASH.md — KryDash dashboard on Prime (`dash.lan.kkasbi.in`): what it is, where config and secrets live, how to upgrade and roll back
+- PRIME-SDE-DISK-FAULT-RUNBOOK.md — 🔴 open (2026-11-28): Prime `sde` (orion mirror) power/cable fault — evidence, fix, verification, decision tree
 ## 🗺️ Quick Navigation
 
 ### Primary Documentation
