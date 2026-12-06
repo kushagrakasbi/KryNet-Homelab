@@ -29,7 +29,7 @@ A production-grade private cloud serving a multi-user household. This repository
 | [**🎧 Audiobook Stack Architecture**](docs/plans/2026-11-AUDIOBOOK-ECOSYSTEM-AND-REORGANIZATION-PLAN.md) | Audiobookshelf, Chaptarr (.NET 10) and Libation Headless sync |
 | [**📦 Full Service Matrix**](docs/services.md) | Container catalog, port mappings and health checks |
 | [**🚑 Operations Playbook**](docs/OPERATIONS-PLAYBOOK.md) | Backup verification, ZFS snapshots and disaster recovery |
-| [**🤖 Agent Operating Guide**](AGENTS.md) | AI agent directives, skills portfolio, Portainer API tooling and branching lifecycle (`CLAUDE.md` imports it for Claude Code) |
+| [**🤖 Agent Operating Guide**](AGENTS.md) | AI agent directives, Portainer API tooling and branching lifecycle (`CLAUDE.md` imports it for Claude Code) |
 | [**🔁 Agent Handoff**](docs/handoff/HANDOFF.md) | Current state, traps ("readings that lied") and the resume prompt |
 | [**🤖 AI Stack (historical)**](docs/AI-STACK.md) | The removed local-LLM stack and the planned cloud-only gateway |
 | [**🏗️ Redesign Blueprint (historical)**](docs/HOME-SERVER-REDESIGN.md) | The earlier 3-node design that the 2026-11 consolidation superseded |
@@ -96,19 +96,10 @@ The cluster is managed, provisioned, debugged and monitored by **agentic AI** ru
 
 ### 🧠 Key AI Management Highlights
 1. **No manual compose copy-pasting:** agents use [`scripts/portainer-helper.sh`](scripts/portainer-helper.sh) to query environments and deploy stacks. Docker on Prime needs `sudo`, so file writes and `exec` go through the Portainer Docker API with [`scripts/prime-put-file.sh`](scripts/prime-put-file.sh) and [`scripts/prime-exec.sh`](scripts/prime-exec.sh).
-2. **Skills (`.agents/skills/`)**, each validated against the live fleet:
-   - 🏥 [**`fleet-health`**](.agents/skills/fleet-health/SKILL.md): automated cluster diagnostics (containers, ZFS, GPU, Tailscale, DNS parity, stacks, Gatus, backups, backhaul).
-   - 🐳 [**`portainer-ops`**](.agents/skills/portainer-ops/SKILL.md): multi-node stack deployment, rollback and lifecycle.
-   - 💾 [**`backup-dr`**](.agents/skills/backup-dr/SKILL.md): 3-2-1 backup verification and disaster-recovery runbooks.
-   - 🔄 [**`caddy-proxy`**](.agents/skills/caddy-proxy/SKILL.md): validated, zero-downtime reverse-proxy reloads.
-   - 🏠 [**`homeassistant-ops`**](.agents/skills/homeassistant-ops/SKILL.md): smart-home operations and host-move lessons.
-   - 🌐 [**`krynet-fleet`**](.agents/skills/krynet-fleet/SKILL.md): fleet-wide SSH, service map and health checks.
-   - 🔁 [**`session-handoff`**](.agents/skills/session-handoff/SKILL.md): keeps the handoff docs current so any agent can take over.
-   - 📦 [**`personal-transfer`**](.agents/skills/personal-transfer/SKILL.md): moving work from a restricted laptop to the machine that pushes.
-3. **`CLAUDE.md` + `AGENTS.md`:** `AGENTS.md` is the single source of truth for fleet rules; the root [`CLAUDE.md`](CLAUDE.md) imports it for Claude Code. Run `scripts/link-skills.sh` once so Claude Code discovers the skills.
-4. **Validators:** [`scripts/fleet-validate.sh`](scripts/fleet-validate.sh) (read-only health), [`scripts/drift-check.sh`](scripts/drift-check.sh) (repo vs live), [`scripts/check-docs.py`](scripts/check-docs.py) (links, skill frontmatter, repo paths).
-5. **Branch-per-task & Conventional Commits** for every change to stacks, scripts and docs, with a "readings that lied" log ([`docs/handoff/TRAPS.md`](docs/handoff/TRAPS.md)) so agents stop repeating the same misdiagnoses.
-6. **No local LLM anymore:** the local Ollama/LiteLLM/OpenWebUI stack was removed in the consolidation (archived at `stacks/Archive/legion/`); a cloud-only LiteLLM gateway on Prime is the planned last phase.
+2. **`CLAUDE.md` + `AGENTS.md`:** `AGENTS.md` is the single source of truth for fleet rules; the root [`CLAUDE.md`](CLAUDE.md) imports it for Claude Code.
+3. **Validators:** [`scripts/fleet-validate.sh`](scripts/fleet-validate.sh) (read-only health), [`scripts/drift-check.sh`](scripts/drift-check.sh) (repo vs live), [`scripts/check-docs.py`](scripts/check-docs.py) (links, repo paths).
+4. **Branch-per-task & Conventional Commits** for every change to stacks, scripts and docs, with a "readings that lied" log ([`docs/handoff/TRAPS.md`](docs/handoff/TRAPS.md)) so agents stop repeating the same misdiagnoses.
+5. **No local LLM anymore:** the local Ollama/LiteLLM/OpenWebUI stack was removed in the consolidation (archived at `stacks/Archive/legion/`); a cloud-only LiteLLM gateway on Prime is the planned last phase.
 
 ---
 
@@ -250,8 +241,6 @@ scripts/drift-check.sh         # repo vs live stack/config drift (exit 0 = none)
 
 ```
 .
-├── .agents/skills/             # Agentic AI skills (8): fleet-health, portainer-ops, backup-dr, caddy-proxy,
-│                               #   homeassistant-ops, krynet-fleet, session-handoff, personal-transfer
 ├── config/                     # Configuration sources of truth
 │   ├── caddy/                  # Caddyfile reverse proxy rules & wildcard routing
 │   ├── gatus/                  # Service health probe definitions & alerts
@@ -268,10 +257,10 @@ scripts/drift-check.sh         # repo vs live stack/config drift (exit 0 = none)
 │   ├── handoff/                # Agent state, handoff, traps and progress log
 │   └── plans/                  # Roadmaps, the audiobook plan and the Agni return plan
 ├── scripts/                    # Agent API tooling & validators
-│   ├── fleet-validate.sh  drift-check.sh  check-docs.py     # health, drift, docs/skills validators
+│   ├── fleet-validate.sh  drift-check.sh  check-docs.py     # health, drift, docs validators
 │   ├── portainer-helper.sh  prime-exec.sh  prime-put-file.sh # Portainer API deploy / exec / file-put
 │   ├── ha-helper.sh  ha-baseline.sh  ha-ws.py  tuya-discover.py
-│   └── tailscale-helper.sh  cloudflare-helper.sh  link-skills.sh  audiobook-validate.py
+│   └── tailscale-helper.sh  cloudflare-helper.sh  audiobook-validate.py
 ├── stacks/                     # Declarative Docker Compose stacks
 │   ├── prime/                  # Core, storage, media, monitoring (Portainer endpoint 2)
 │   ├── legion/                 # Home Assistant, AdGuard secondary, GPU workloads (endpoint 12)

@@ -66,7 +66,6 @@ You are the **KryNet Fleet Engineering Agent**. Your role is to assist the syste
 | HA long-lived token | ✅ `~/.ha/token` (mode 600) | ✅ `~/.ha/token` (mode 600). If it is ever absent, the owner creates one (HA → Profile → Security) |
 | `scripts/fleet-validate.sh` | ✅ SSH only, no token needed | ✅ |
 | `scripts/drift-check.sh` | ✅ while the Mac is awake (reads tokens over SSH) | ✅ reads `~/.portainer/` locally |
-| Claude sees the repo skills | after `scripts/link-skills.sh` | after `scripts/link-skills.sh` — **re-run after any merge that adds a skill** |
 
 **Consequences worth internalising:**
 
@@ -135,7 +134,7 @@ Everything above about moving code applies to the **work laptop only**. On the M
 - **Tokens are local:** `TOKEN=$(tr -d '[:space:]' < ~/.portainer/prime_token)` — still never echo it,
   never write it anywhere else.
 - **First session on the Mac, once:** `git config --local user.email` (never a work address — the Mac uses the owner's personal one) ·
-  `scripts/link-skills.sh` · `ssh prime true && ssh legion true` · confirm `~/.ha/token`.
+  `ssh prime true && ssh legion true` · confirm `~/.ha/token`.
   Off the home LAN the fleet is reached over Tailscale — `192.168.0.x` URLs need a subnet route.
 
 ---
@@ -254,37 +253,6 @@ Everything above about moving code applies to the **work laptop only**. On the M
   - **Tailscale API**: [`scripts/tailscale-helper.sh`](scripts/tailscale-helper.sh) ➔ Inspect active Tailnet devices and generate pre-authenticated keys.
   - **Cloudflare API**: [`scripts/cloudflare-helper.sh`](scripts/cloudflare-helper.sh) ➔ Query DNS records, zones, and tunnels.
   - **Tuya LAN discovery**: [`scripts/tuya-discover.py`](scripts/tuya-discover.py) ➔ Map Tuya/SmartLife devices to IPs by decoding the device ID they broadcast on UDP 6667. Needs no local key, no app and no router login. 🔴 **Run it on Legion** (a node on the same LAN as the devices) — the work laptop cannot ARP some Tuya devices and reports them as down.
-- **Autonomous Agent Skills (`.agents/skills/`)**:
-  - [**`fleet-health`**](.agents/skills/fleet-health/SKILL.md) ➔ Automated health checks (containers, ZFS pools, GPU, Tailscale, DNS parity, Portainer stacks, Gatus, Healthchecks, backhaul).
-  - [**`homeassistant-ops`**](.agents/skills/homeassistant-ops/SKILL.md) ➔ Programmatic smart home management, appliance power telemetry, camera streams, and zero-downtime YAML validation.
-  - [**`portainer-ops`**](.agents/skills/portainer-ops/SKILL.md) ➔ Programmatic multi-node stack deployment, redeployment, and inspection.
-  - [**`backup-dr`**](.agents/skills/backup-dr/SKILL.md) ➔ 3-2-1 backup verification, TrueNAS snapshots, and database disaster recovery execution.
-  - [**`caddy-proxy`**](.agents/skills/caddy-proxy/SKILL.md) ➔ Zero-downtime reverse proxy configuration and validation.
-
-  - [**`krynet-fleet`**](.agents/skills/krynet-fleet/SKILL.md) ➔ Reaching and inspecting the fleet from
-    the work laptop: SSH aliases, service URLs, the machine-capability split, health checks.
-  - [**`personal-transfer`**](.agents/skills/personal-transfer/SKILL.md) ➔ Moving commits from the
-    work laptop to the personal Mac and on to GitHub, and the rare push-from-here case.
-  - [**`session-handoff`**](.agents/skills/session-handoff/SKILL.md) ➔ Keeping `docs/handoff/` current at every milestone and before you stop.
-
-  **Where these live, and why the layout looks doubled.** All eight are **real directories committed
-  here** under `.agents/skills/`. Claude only discovers skills under `.claude/`, so `.claude/skills/`
-  is a **symlink mirror**, git-excluded via `.git/info/exclude`:
-
-  ```
-  home-server/.agents/skills/<name>/        # real, committed — EDIT THESE
-  home-server/.claude/skills/<name>  ->  ../../.agents/skills/<name>
-  ```
-
-  ✅ **Since 2026-08-30 every skill is version-controlled.** `krynet-fleet` and `personal-transfer`
-  used to live at `~/Work/Repos/personal/.claude/skills/`, outside any git repository, so they existed
-  only on one laptop. They are owned by this repo because they are fleet/ops concerns; `nucleus-app`
-  reaches them with a **cross-repo symlink** (`../../../home-server/.agents/skills/<name>`), which
-  works because both repos are siblings under `~/Work/Repos/personal/`.
-
-  ⚠️ Those cross-repo symlinks break if `nucleus-app` is cloned without `home-server` beside it —
-  Claude just will not see those two skills there. Accepted over duplicating a file that would drift.
-
 - 🔴 **`network_mode: service:<x>` breaks `restart: unless-stopped` & VPN stalls.** A container living in
   another's network namespace dies the instant that container stops. Docker then tries to
   **start** it again and fails because the namespace is gone — and **a start failure is not

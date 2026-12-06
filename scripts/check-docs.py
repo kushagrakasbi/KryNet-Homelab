@@ -29,7 +29,7 @@ def rel(p): return os.path.relpath(p, ROOT)
 
 # 1. skills frontmatter
 sk = os.path.join(ROOT, ".agents", "skills")
-for name in sorted(os.listdir(sk)):
+for name in (sorted(os.listdir(sk)) if os.path.isdir(sk) else []):   # the public mirror ships no skills
     f = os.path.join(sk, name, "SKILL.md")
     if not os.path.isfile(f):
         find.append(f"skill {name}: SKILL.md missing"); continue
@@ -68,5 +68,5 @@ for f in md_files():
 
 if "--quiet" not in sys.argv:
     for x in sorted(set(find)): print("FAIL", x)
-print(f"checked {len(list(md_files()))} markdown files, {len(os.listdir(sk))} skills: {len(set(find))} finding(s)")
+print(f"checked {len(list(md_files()))} markdown files, {len(os.listdir(sk)) if os.path.isdir(sk) else 0} skills: {len(set(find))} finding(s)")
 sys.exit(1 if find else 0)

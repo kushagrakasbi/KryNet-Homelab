@@ -168,7 +168,7 @@ Full step-by-step log with evidence: `the maintainer's private planning notes`. 
 
 ## 2026-10-05 — handoff docs; two new incidents found while re-verifying
 
-- **Created `docs/handoff/`** (this folder), the `session-handoff` skill and `scripts/link-skills.sh`;
+- **Created `docs/handoff/`** (this folder), the `session-handoff` skill and scripts/link-skills.sh;
   `AGENTS.md` now opens with the handoff pointer and the upkeep rule.
 - 🔴 **pCloud access token revoked** — `backup-legion` failed 12:09 IST. All three nodes share the token
   (same hash), so Agni and Prime will fail on their next runs. Owner re-auth required (`HANDOFF.md` §3.1).

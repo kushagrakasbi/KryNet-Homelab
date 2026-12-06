@@ -120,7 +120,7 @@ update with the module check (`fleet-health` skill) because the kernel hold bloc
 
 **Mac facts:** SSH to both nodes ✅ · `python3`, `dig` ✅ · **no `~/.ha/token`**
 (so `fleet-validate.sh` SKIPs the HA section there until the owner creates one) · **no `.claude/skills`
-links yet** — run `scripts/link-skills.sh` after pulling · git identity is the owner's personal address.
+links yet** — run scripts/link-skills.sh after pulling · git identity is the owner's personal address.
 
 Capability table: `AGENTS.md` → *Where you are working from*. 🔴 **On the personal Mac you push directly**
 — the `personal-transfer` skill is for the work laptop only.
